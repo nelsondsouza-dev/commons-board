@@ -1,4 +1,4 @@
-//! The task lifecycle (ADR-0045): an enum of states, an enum of events and one pure `next`.
+//! The task lifecycle: an enum of states, an enum of events and one pure `next`.
 //!
 //! `next` is the only place a task changes state, and its edges are the `Edges` table of
 //! `.agents/skills/verify-commons/model/Commons.tla` (the conformance test reads that table). A
@@ -100,8 +100,7 @@ pub enum TaskEvent {
     Revoke {
         holder: AgentId,
     },
-    /// `owner` marks Nelson: he may accept his own submission, agents may not (ADR-0045
-    /// decision 2).
+    /// `owner` marks the owner, who may accept their own submission while agents may not.
     Accept {
         by: AgentId,
         owner: bool,

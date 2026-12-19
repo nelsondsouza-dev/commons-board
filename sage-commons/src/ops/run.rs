@@ -1,7 +1,7 @@
 //! Run one command: authenticate, replay or run, commit. Every command is one `BEGIN IMMEDIATE`
-//! transaction on the single writer connection (ADR-0045); a refusal drops the transaction, so
+//! transaction on the single writer connection; a refusal drops the transaction, so
 //! nothing changes. Every command runs under a span carrying `gen_ai.agent.id` and
-//! `gen_ai.agent.name` (ADR-0047), so Commons is on the event spine from its first command.
+//! `gen_ai.agent.name`, so Commons is on the event spine from its first command.
 
 use super::ctx::{Ctx, Effect};
 use super::{Access, Op};
@@ -248,7 +248,7 @@ fn web_reads_only(who: &Identity, op: &Op) -> Result<(), Refusal> {
 }
 
 /// The same command id with the same request returns the stored outcome; with another request it
-/// is refused (the ADR-0038 receipt rule).
+/// is refused (the idempotency receipt rule).
 fn receipt(
     tx: &Transaction<'_>,
     who: &Identity,

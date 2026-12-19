@@ -1,4 +1,4 @@
-//! `request`, `request-list` and `request-decide` (ADR-0045 increment 4): an identity with a
+//! `request`, `request-list` and `request-decide`: an identity with a
 //! project asks the chief for a channel, a grant or a crew limit as an operation; the chief or the
 //! owner decides, and the answer is posted in the request's thread. Real flows through `run`.
 

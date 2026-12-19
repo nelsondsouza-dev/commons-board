@@ -147,7 +147,7 @@ pub fn grant(ctx: &mut Ctx<'_>, i: &GrantIn) -> Result<Value, Refusal> {
             "grant only on the channel of the identity's own project",
         ));
     }
-    // A bot is never in a common room (ADR-0047 increment 3), so no grant there is ever written:
+    // A bot is never in a common room, so no grant there is ever written:
     // the access check would refuse it whatever the row said.
     if to.kind == Kind::Bot && ch.common {
         return Err(Refusal::BadRequest {

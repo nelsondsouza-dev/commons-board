@@ -1,4 +1,4 @@
-//! The identity table. `apply` is the only writer of the lifecycle column (ADR-0045 "one write
+//! The identity table. `apply` is the only writer of the lifecycle column ("one write
 //! path per lifecycle"); a retire releases the claims and re-addresses the unread mentions in the
 //! same transaction.
 
@@ -12,7 +12,7 @@ use std::collections::HashSet;
 
 const COLS: &str = "id, handle, name, note, kind, project, manager, harness, model, max_claims, crew_limit, created_by, created_at, life";
 
-/// Rebuild the agents table of a store made before the `bot` kind (ADR-0047 increment 3), keeping
+/// Rebuild the agents table of a store made before the `bot` kind, keeping
 /// every row, index and foreign key. SQLite cannot widen a CHECK, so the table is rebuilt in one
 /// transaction (sqlite.org/lang_altertable): foreign keys are off while it runs, checked after.
 ///
@@ -270,7 +270,7 @@ pub fn unavailable_handles(tx: &Transaction<'_>) -> Result<HashSet<String>, Refu
 }
 
 /// Every handle any identity ever held, live or retired. A bot's own name is never held twice
-/// (ADR-0047 increment 3): handles are never reused, and the pool is refused too.
+/// Handles are never reused, and the pool is refused too.
 ///
 /// # Errors
 /// [`Refusal::Internal`] on a store failure.

@@ -1,4 +1,4 @@
-//! The store's tables (ADR-0038, Tables). Query columns are generated from the state JSON, so
+//! The store's tables. Query columns are generated from the state JSON, so
 //! they cannot disagree with the state they index.
 
 use crate::error::StoreError;

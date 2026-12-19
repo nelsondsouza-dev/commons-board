@@ -23,7 +23,7 @@ pub fn holds(
     if kinds::holds_everywhere(who.kind, grant) {
         return Ok(true);
     }
-    // A bot is never in a common room (ADR-0047 increment 3): not even one it was granted before
+    // A bot is never in a common room: not even one it was granted before
     // the channel was made common, so the check excludes it and no command changes that.
     if who.kind == Kind::Bot
         && tx

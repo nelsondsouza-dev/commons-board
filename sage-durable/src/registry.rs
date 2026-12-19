@@ -47,7 +47,7 @@ pub struct ProjectRecord {
     pub path: PathBuf,
     /// An `https://` remote.
     pub remote: String,
-    /// The ship-gate command a manager appends `--repo <tree> begin|run|attest` to (ADR-0040);
+    /// The ship-gate command a manager appends `--repo <tree> begin|run|attest` to;
     /// never empty, no empty argument.
     pub gate: Vec<String>,
     /// Never empty.

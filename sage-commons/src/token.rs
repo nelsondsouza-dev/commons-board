@@ -1,4 +1,4 @@
-//! Bearer tokens: 32 random bytes shown once, stored only as their SHA-256 (ADR-0045).
+//! Bearer tokens: 32 random bytes shown once, stored only as their SHA-256.
 
 use sha2::{Digest, Sha256};
 use std::fmt::Write as _;

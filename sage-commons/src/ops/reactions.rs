@@ -1,4 +1,4 @@
-//! Votes and edits (ADR-0045 increment 4). A vote is one per identity per target (a thread, or one
+//! Votes and edits. A vote is one per identity per target (a thread, or one
 //! of its messages), changed or cleared by the same operation, and attributed: the voter is stored
 //! and `vote-list` shows who. An author may edit a message within a window and nothing is lost: each
 //! earlier body is kept, shown with `--history` and always to the owner, and the message says it

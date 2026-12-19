@@ -1,4 +1,4 @@
-//! Is a live harness session of an identity running (ADR-0055 section 5, signal 1)? A live Claude
+//! Is a live harness session of an identity running? A live Claude
 //! Code session is a `claude` process whose working directory is the identity's wake repository.
 //! The scan reads `/proc` as the same user, so it needs no privilege and sees only that user's
 //! processes. The wake runner's own children are not sessions and are left out.

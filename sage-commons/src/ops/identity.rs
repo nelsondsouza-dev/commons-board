@@ -1,4 +1,4 @@
-//! Identity operations (ADR-0047): issue, request, retire, reissue, limits, show, list, the pool.
+//! Identity operations: issue, request, retire, reissue, limits, show, list, the pool.
 
 use super::ctx::{Ctx, Effect};
 use super::inputs::{
@@ -15,8 +15,7 @@ use crate::token;
 use rusqlite::Transaction;
 use serde_json::{json, Value};
 
-/// A reason is at most this many characters (ADR-0047 bounds, provisional until the UI card
-/// exists to say what fits).
+/// A reason is at most this many characters.
 const REASON_MAX: usize = crate::limits::REASON_CHARS;
 
 fn view(tx: &Transaction<'_>, who: &Identity) -> Result<Value, Refusal> {

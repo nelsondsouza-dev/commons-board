@@ -222,7 +222,7 @@ fn is_unrecognized_badge_credential(code: &str) -> bool {
     code == "invalid_credential"
 }
 
-/// Cutover boundary (ADR-0054): when a badge office is configured, check the credential there
+/// Cutover boundary: when a badge office is configured, check the credential there
 /// first. Once a badge session verifies, the plain token table is never consulted. While
 /// `SAGE_BADGE_REQUIRED` is off (`!app.badge_required`), an unrecognized credential falls back to
 /// local `commons.db` token verification, whereas any suspended/revoked/mismatch/unreachable error

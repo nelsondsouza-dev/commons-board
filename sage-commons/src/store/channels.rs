@@ -174,7 +174,7 @@ pub fn common_rooms(tx: &Transaction<'_>) -> Result<Vec<Slug>, Refusal> {
 }
 
 /// Give an identity read and post in every common room. The owner and the chief read and post
-/// everywhere by kind, so they get no rows; a bot never joins (ADR-0047 increment 3). Idempotent.
+/// everywhere by kind, so they get no rows; a bot never joins. Idempotent.
 ///
 /// # Errors
 /// [`Refusal::Internal`] on a store failure.

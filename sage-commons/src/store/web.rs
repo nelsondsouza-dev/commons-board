@@ -1,4 +1,4 @@
-//! Web sign-in: one-time codes and sessions (ADR-0045 increment 2, mirroring ADR-0046's
+//! Web sign-in: one-time codes and sessions. The
 //! `studio-link`). Only hashes are stored. A code is spent by its first exchange; a session is a
 //! random secret held in an `HttpOnly` cookie and stands for the identity that opened it, with
 //! read access only.

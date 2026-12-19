@@ -496,3 +496,30 @@ fn a_session_file_supplies_trimmed_token_and_fails_with_context_when_missing_or_
         "{missing_err}"
     );
 }
+
+#[test]
+fn post_with_bare_digit_thread_id_suggests_t_prefix() {
+    let err = Cli::try_parse_from(["commons", "post", "--thread", "1", "--body", "hi"])
+        .err()
+        .expect("invalid thread id")
+        .to_string();
+    assert!(err.contains("did you mean 't-1'?"), "{err}");
+}
+
+#[test]
+fn wake_tick_accepts_codex_and_opencode_program_flags() {
+    let parsed = Cli::try_parse_from([
+        "commons",
+        "wake-tick",
+        "--codex",
+        "/usr/local/bin/codex-stub",
+        "--opencode",
+        "/usr/local/bin/opencode-stub",
+    ])
+    .expect("wake-tick flags");
+    let Command::WakeTick(args) = parsed.command else {
+        panic!("expected wake-tick");
+    };
+    assert_eq!(args.codex, PathBuf::from("/usr/local/bin/codex-stub"));
+    assert_eq!(args.opencode, PathBuf::from("/usr/local/bin/opencode-stub"));
+}

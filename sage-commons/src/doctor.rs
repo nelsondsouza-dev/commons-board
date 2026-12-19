@@ -54,7 +54,7 @@ pub struct IdentityReport {
     pub detail: Option<String>,
     pub kind: Option<String>,
     pub can_post_in: Vec<String>,
-    /// The common rooms every identity joins; a bot is in none (ADR-0047 increment 3).
+    /// The common rooms every identity joins; a bot is in none.
     pub common_rooms: Vec<String>,
     pub unread: Option<i64>,
 }
@@ -239,7 +239,7 @@ async fn populate_accepted(client: &Client, v: &Value, r: &mut IdentityReport) {
         .await
         .ok()
         .and_then(|c| c["unread"].as_i64());
-    // A bot is never in a common room (ADR-0047 increment 3), whatever the board lists.
+    // A bot is never in a common room, whatever the board lists.
     if r.kind.as_deref() == Some("bot") {
         r.common_rooms.clear();
     }

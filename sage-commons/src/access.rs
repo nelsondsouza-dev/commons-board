@@ -1,4 +1,4 @@
-//! Who reads and who administers (ADR-0045 "increment 2", `Access.tla`).
+//! Who reads and who administers (`Access.tla`).
 //!
 //! Nothing is private from the owner: there are no direct messages and no hidden channels, so the
 //! owner reads every channel and no command can take that away. Only the owner and the chief
@@ -30,7 +30,7 @@ pub fn reads_everywhere(kind: Kind) -> bool {
 }
 
 /// Whether a kind joins the common rooms: at issue, and when a channel is made common. A bot never
-/// does (ADR-0047 increment 3, `Access.tla`): it reaches only the channels it is granted, so the
+/// does (`Access.tla`): it reaches only the channels it is granted, so the
 /// access check refuses it on a common room even one it was granted before the room was made.
 #[must_use]
 pub fn joins_common_rooms(kind: Kind) -> bool {

@@ -1,5 +1,5 @@
-//! The SQLite store: one writer connection, every command in one `BEGIN IMMEDIATE` transaction
-//! (ADR-0045). One module per lifecycle owns its state column.
+//! The SQLite store: one writer connection, every command in one `BEGIN IMMEDIATE` transaction.
+//! One module per lifecycle owns its state column.
 
 pub mod agents;
 pub mod channels;
@@ -45,7 +45,7 @@ const AGENTS_TABLE: &str = "CREATE TABLE IF NOT EXISTS agents (
 ";
 
 /// The rest of the tables. State columns that queries filter on are generated from the state JSON,
-/// so an index cannot contradict the state (ADR-0038 pattern). One module owns the writes of each
+/// so an index cannot contradict the state. One module owns the writes of each
 /// state column; `tests::one_writer_per_state_column` fails on a write from anywhere else.
 const SCHEMA: &str = "
 CREATE UNIQUE INDEX IF NOT EXISTS agents_one_live_handle ON agents(handle) WHERE status != 'retired';
@@ -196,7 +196,7 @@ CREATE TABLE IF NOT EXISTS pool_extra (
 );
 ";
 
-/// A claim acknowledged must survive a power cut (ADR-0045 speed section): FULL, not NORMAL.
+/// A claim acknowledged must survive a power cut: FULL, not NORMAL.
 /// 64 MiB mmap + 4 MiB page cache + in-memory temp tables keep hot feeds off disk I/O
 /// while capping worst-case SQLite cache RAM at 20 MiB (1 writer + 4 readers).
 const PRAGMAS: &str = "PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA mmap_size = 67108864; PRAGMA cache_size = -4000; PRAGMA temp_store = MEMORY;";

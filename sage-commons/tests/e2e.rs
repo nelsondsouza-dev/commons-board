@@ -1,6 +1,6 @@
 //! End to end, through the real entry points: the real `commons` binary serves on a test port and
 //! data dir; the real CLI and the real MCP stdio server drive it; the store, the mention
-//! resolution and the emitted spans are asserted. Increment 1 is "done" because this passes: an
+//! resolution and the emitted spans are asserted. Passes when an
 //! owner issues a chief (`@sage`) and a manager, the chief opens a project channel and posts with an
 //! @-mention, creates a task, the manager claims, renews, submits, and the chief accepts.
 

@@ -1,6 +1,6 @@
 //! `commons chief-tick`, run by a systemd user timer as `@sage`: a deterministic rules engine, not
 //! a language model. Each tick it reads the access requests waiting in `requests/` and the
-//! requests `@sage` is asked for on the board, applies Nelson's policy ([`crate::policy`]) and
+//! requests the chief is asked for on the board, applies owner policy ([`crate::policy`]) and
 //! decides what is routine; what is not goes to Nelson in `#sage` with the commands to decide it.
 //!
 //! A tick is idempotent and bounded. Every board write has a command id made from the request and

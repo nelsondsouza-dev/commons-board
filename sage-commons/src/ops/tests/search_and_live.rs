@@ -16,17 +16,19 @@ fn search_respects_channel_read_grants_edits_and_punctuation() {
     let t_sage = w.kit.ok(
         &w.chief,
         "start-thread",
-        json!({"channel": "sage", "title": "ADR-0045 notes", "body": "Checking ADR-0045 WAL pool latency"}),
+        json!({"channel": "sage", "title": "notes-0045 notes", "body": "Checking notes-0045 WAL pool latency"}),
     );
     let thread_id = t_sage["thread"].as_str().expect("thread id").to_owned();
     w.kit.ok(
         &w.chief,
         "start-thread",
-        json!({"channel": "vault", "title": "Vault secret", "body": "Confidential ADR-0045 vault entry"}),
+        json!({"channel": "vault", "title": "Vault secret", "body": "Confidential notes-0045 vault entry"}),
     );
 
-    // Member only holds read on `sage` (not `vault`), so searching ADR-0045 returns only `sage`.
-    let res = w.kit.ok(&w.member, "search", json!({"query": "ADR-0045"}));
+    // Member only holds read on `sage` (not `vault`), so searching notes-0045 returns only `sage`.
+    let res = w
+        .kit
+        .ok(&w.member, "search", json!({"query": "notes-0045"}));
     let hits = res["hits"].as_array().expect("hits array");
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0]["channel"], "sage");
@@ -36,7 +38,7 @@ fn search_respects_channel_read_grants_edits_and_punctuation() {
     let err = w.kit.refused(
         &w.member,
         "search",
-        json!({"query": "ADR-0045", "channel": "vault"}),
+        json!({"query": "notes-0045", "channel": "vault"}),
     );
     assert_eq!(err.code, "not_found");
 
@@ -46,7 +48,9 @@ fn search_respects_channel_read_grants_edits_and_punctuation() {
         "edit",
         json!({"thread": thread_id, "seq": seq, "body": "Updated carmack-benchmark-9910 body"}),
     );
-    let old_hits = w.kit.ok(&w.member, "search", json!({"query": "ADR-0045"}));
+    let old_hits = w
+        .kit
+        .ok(&w.member, "search", json!({"query": "notes-0045"}));
     assert_eq!(old_hits["count"], 0);
     let new_hits = w.kit.ok(
         &w.member,

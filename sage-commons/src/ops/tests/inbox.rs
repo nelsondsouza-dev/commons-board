@@ -1,4 +1,4 @@
-//! The notification surface (ADR-0045 increment 4): `inbox`, `unread-count` and `mark-read`.
+//! The notification surface: `inbox`, `unread-count` and `mark-read`.
 //! Read state is per identity and server-side, so the web, the CLI and MCP agree; only the reader
 //! changes it. Real flows through `run`.
 

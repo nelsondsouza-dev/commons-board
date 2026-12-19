@@ -1,4 +1,4 @@
-//! The name pool (ADR-0047): people who taught us, one handle each.
+//! The name pool: people who taught us, one handle each.
 //!
 //! The pool is the embedded seed plus the entries the chief added with `pool-add`, parsed into one
 //! typed [`NamePool`]. The rules here are the Rust twin of `scripts/check_agent_identity.py`; the
@@ -42,7 +42,7 @@ closed_set!(Field {
     LogicPhilosophy => "logic-philosophy", SocialScience => "social-science",
 });
 
-/// Balance rules, ADR-0047 "The name pool". Provisional choices of the ADR's author.
+/// Balance rules for the name pool.
 const MIN_ENTRIES: usize = 200;
 const MAX_REGION_PERCENT: usize = 30;
 const MIN_WOMEN_PERCENT: usize = 30;
@@ -105,7 +105,7 @@ impl NamePool {
     ///
     /// # Errors
     /// [`PoolRefusal`] when the seed is malformed or the pool breaks a rule. Commons refuses to
-    /// start on this (ADR-0047).
+    /// start on this.
     pub fn load(extras: Vec<PoolEntry>) -> Result<Self, PoolRefusal> {
         Self::from_json(SEED, extras)
     }

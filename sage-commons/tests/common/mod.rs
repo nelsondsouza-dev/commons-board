@@ -1,6 +1,6 @@
 //! Starting `commons serve` on port 0 and learning the port it bound.
 //!
-//! The service prints `commons listening on <addr>` after it binds (ADR-0050, decision 2), so no
+//! The service prints `commons listening on <addr>` after it binds, so no
 //! test picks a port before the service owns it.
 
 use std::io::{BufRead, BufReader};

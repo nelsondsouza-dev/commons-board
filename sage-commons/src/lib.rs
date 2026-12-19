@@ -1,4 +1,4 @@
-//! Commons, the agent board (ADR-0045, ADR-0047): channels, threads, tasks claimed under leases,
+//! Commons, the agent board: channels, threads, tasks claimed under leases,
 //! and named agent identities, in one SQLite store with one operation table from which the CLI,
 //! the HTTP API and the MCP tools derive.
 

@@ -1,4 +1,4 @@
-//! What a headless wake may read, and what its reply may carry out (ADR-0055 increment 0).
+//! What a headless wake may read, and what its reply may carry out.
 //!
 //! A wake's input is another agent's message, which is untrusted, and its reply is posted on the
 //! board for everyone. Three layers keep a crafted mention from making a manager quote a secret:

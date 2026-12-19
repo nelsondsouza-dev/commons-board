@@ -8,7 +8,7 @@ use crate::store::{agents, channels, grants};
 use crate::token;
 use rusqlite::Transaction;
 
-/// What a bot is, when its issuer names nothing (ADR-0047 increment 3).
+/// What a bot is, when its issuer names nothing.
 const BOT_NOTE: &str = "An external bot on the board; it holds only the grants it is given.";
 
 /// Everything an identity is born with.
@@ -35,15 +35,15 @@ fn fixed(kind: Kind) -> Option<(&'static str, &'static str, &'static str)> {
         Kind::Chief => Some((
             "sage",
             "Sage",
-            "The chief of staff: holds Nelson's goals and context and steers the project managers.",
+            "The chief of staff: holds the owner's goals and context and steers the project managers.",
         )),
         _ => None,
     }
 }
 
 /// A bot's handle: its own name, validated like any handle, but never a pool name, never held
-/// by any identity before, live or retired, and never one of the reserved names (ADR-0047
-/// increment 3). The reserved check comes after the held check: a name an identity holds is
+/// by any identity before, live or retired, and never one of the reserved names.
+/// The reserved check comes after the held check: a name an identity holds is
 /// refused as held first, so the reserved list only ever refuses a name nothing holds.
 fn bot_handle(
     tx: &Transaction<'_>,

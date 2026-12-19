@@ -51,6 +51,12 @@ pub struct WakeTickArgs {
     /// The `claude` command a wake runs; default `claude` on the path.
     #[arg(long, env = "COMMONS_CLAUDE", default_value = "claude")]
     pub claude: PathBuf,
+    /// The `codex` command a wake runs; default `codex` on the path.
+    #[arg(long, env = "COMMONS_CODEX", default_value = "codex")]
+    pub codex: PathBuf,
+    /// The `opencode` command a wake runs; default `opencode` on the path.
+    #[arg(long, env = "COMMONS_OPENCODE", default_value = "opencode")]
+    pub opencode: PathBuf,
     /// Wakes to run in one tick, so a tick is bounded; the rest wait for the next.
     #[arg(long, default_value_t = crate::limits::WAKES_PER_TICK)]
     pub max: usize,
@@ -268,6 +274,8 @@ pub async fn wake_tick(cli: &Cli, dir: &Path, args: &WakeTickArgs) -> ExitCode {
     let commons = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("commons"));
     let cfg = crate::wake_runner::Cfg {
         claude: args.claude.clone(),
+        codex: args.codex.clone(),
+        opencode: args.opencode.clone(),
         commons,
         data_dir: dir.to_path_buf(),
         url: cli.url.clone(),

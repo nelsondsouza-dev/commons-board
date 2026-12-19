@@ -3,7 +3,7 @@
 //! One file per repository in `<data dir>/requests/` (mode 0600, in a 0700 directory), written
 //! under one lock so the chief, the owner and the agent never overwrite each other.
 //!
-//! Trust (ADR-0045 increment 4, threat T7): anything that can write this directory runs as Nelson's
+//! Trust: anything that can write this directory runs as the owner's
 //! user and can already read every token file in `<data dir>/tokens/`, so a request file gives it
 //! nothing it lacks. What the file can do is bounded instead: one pending request per repository
 //! (a repeat updates it), a ceiling on pending requests, a size limit on `why`, and no decision is

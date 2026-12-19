@@ -74,7 +74,7 @@ fn events() -> Vec<E> {
     ]
 }
 
-/// The legal (state index, event index, result) triples of ADR-0038's task table.
+/// The legal (state index, event index, result) triples of the task transition table.
 fn legal() -> Vec<(usize, usize, S)> {
     let (pending, running, until, sig, both, waiting) = (0, 1, 2, 3, 4, 5);
     let failed = |m: &str| S::Failed {

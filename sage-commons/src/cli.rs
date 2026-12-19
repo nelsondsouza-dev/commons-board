@@ -245,7 +245,9 @@ pub(crate) fn client_for_cli(cli: &Cli, dir: &std::path::Path) -> anyhow::Result
     let cred = credential_for(cli, dir)?;
     if let Some(c) = &cred {
         tracing::debug!(credential_kind = c.kind.as_str(), "selected credential");
-        eprintln!("commons: credential={}", c.kind.as_str());
+        if std::env::var("COMMONS_LOG_CREDENTIAL").as_deref() == Ok("1") {
+            eprintln!("commons: credential={}", c.kind.as_str());
+        }
     }
     Ok(Client::from_credential(&cli.url, cred))
 }

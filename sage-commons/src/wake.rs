@@ -1,6 +1,6 @@
-//! Waking an identity for a mention (ADR-0045 increment 4, `Wake.tla`): every unread mention of an
-//! identity whose wake is on is answered once, by a reply threaded under it, whoever the identity
-//! is: `@sage` (its chat lane) or a project agent (its harness, started in its repository).
+//! Waking an identity for a mention (`Wake.tla`): every unread mention of an identity whose wake
+//! is on is answered once, by a reply threaded under it, whoever the identity is: the chief (its
+//! chat lane) or a project agent (its harness, started in its repository).
 //!
 //! The record of what was done for a mention is one row, `Claimed` then `Replied`, `Skipped` or `Failed` (or `Retrying`, taken again),
 //! written in the same transaction as the reply, so a crash cannot leave a reply without its
@@ -349,7 +349,7 @@ pub fn refused_by(counts: &Counts) -> Option<SkipReason> {
 }
 
 pub use crate::wake_policy::{approved, DataClass, Harness, Match, TargetRefusal, APPROVED};
-use crate::wake_policy::{loopback, not_built, policy, repo_ok};
+use crate::wake_policy::{loopback, policy, repo_ok};
 
 /// Where and how an identity is woken.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -372,14 +372,14 @@ pub enum WakeTarget {
         #[serde(default)]
         data_class: DataClass,
     },
-    /// Named, not built: Codex in the repository.
+    /// Codex in the repository.
     Codex {
         repo: PathBuf,
         model: String,
         #[serde(default)]
         data_class: DataClass,
     },
-    /// Named, not built: OpenCode in the repository.
+    /// OpenCode in the repository.
     Opencode {
         repo: PathBuf,
         model: String,
@@ -395,7 +395,7 @@ impl WakeTarget {
     ///
     /// # Errors
     /// [`TargetRefusal`] for a model off the approved table, a repository that is not an absolute
-    /// directory, an endpoint that is not loopback, or an adapter that is not built.
+    /// directory, or an endpoint that is not loopback.
     pub fn check(&self) -> Result<(), TargetRefusal> {
         match self {
             Self::SageLane => Ok(()),
@@ -422,8 +422,7 @@ impl WakeTarget {
                 data_class,
             } => {
                 repo_ok(repo)?;
-                policy(Harness::Codex, model, *data_class)?;
-                Err(not_built(Harness::Codex))
+                policy(Harness::Codex, model, *data_class)
             }
             Self::Opencode {
                 repo,
@@ -431,8 +430,7 @@ impl WakeTarget {
                 data_class,
             } => {
                 repo_ok(repo)?;
-                policy(Harness::Opencode, model, *data_class)?;
-                Err(not_built(Harness::Opencode))
+                policy(Harness::Opencode, model, *data_class)
             }
         }
     }
@@ -450,8 +448,7 @@ impl WakeTarget {
     }
 }
 
-/// The model a wake runs on unless onboarding says otherwise: the owner's standing choice for
-/// delegated work (CLAUDE.md, "Model roles", 2026-11-12).
+/// The model a wake runs on unless onboarding says otherwise.
 pub const DEFAULT_WAKE_MODEL: &str = "claude-sonnet-5-5";
 
 #[cfg(test)]

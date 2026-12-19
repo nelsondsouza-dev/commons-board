@@ -1,4 +1,4 @@
-//! End to end, increment 2, through the real entry points: the real `commons` binary serves with
+//! End to end for the web view, through the real entry points: the real `commons` binary serves with
 //! `--allowed-host`; `commons init` makes the lounge; the chief onboards a project into a temp git
 //! repository (channel, manager, token file, `.mcp.json`, instructions block), a second run changes
 //! nothing, and the MCP entry it wrote starts a working MCP server; the owner signs in to the web

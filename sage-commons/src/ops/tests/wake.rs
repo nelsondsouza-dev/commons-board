@@ -513,25 +513,32 @@ fn the_harness_and_data_class_decide_which_models_may_be_woken_and_unbuilt_adapt
         json!({"handle": h, "wake": "on", "harness": "local", "model": "qwen3-8b", "endpoint": "http://10.0.0.5:8080/v1"}),
     );
     assert!(r.cause.contains("not a loopback"), "{r:?}");
-    // an opencode free model is refused on private code and passes the policy on public work, then meets "not built"
+    // an opencode free model is refused on private code and accepted on public work
     let r = refused(
         json!({"handle": h, "wake": "on", "harness": "opencode", "repo": repo, "model": "x/y:free"}),
     );
     assert!(r.cause.contains("not approved for private code"), "{r:?}");
-    let r = refused(
+    let ok_open = set(
         json!({"handle": h, "wake": "on", "harness": "opencode", "repo": repo, "model": "x/y:free", "data_class": "public"}),
-    );
-    assert!(
-        r.cause.contains("`opencode` adapter is not built yet")
-            && r.fix.contains("wake_runner::run_turn"),
-        "{r:?}"
-    );
-    let r = refused(
+    )
+    .expect("opencode public")
+    .value;
+    assert_eq!(ok_open["target"]["kind"], json!("opencode"));
+    let ok_codex = set(
         json!({"handle": h, "wake": "on", "harness": "codex", "repo": repo, "model": "gpt-5.1-codex-mini"}),
+    )
+    .expect("codex")
+    .value;
+    assert_eq!(ok_codex["target"]["kind"], json!("codex"));
+    // reset back to local to verify refused target changes nothing below
+    let ok_local = set(json!({"handle": h, "wake": "on", "harness": "local", "model": "qwen3-8b", "endpoint": "http://127.0.0.1:8080/v1"})).expect("local");
+    let _ = ok_local;
+    let r_bad_codex = refused(
+        json!({"handle": h, "wake": "on", "harness": "codex", "repo": repo, "model": "claude-sonnet-5-5"}),
     );
     assert!(
-        r.cause.contains("`codex` adapter is not built yet"),
-        "{r:?}"
+        r_bad_codex.cause.contains("not approved"),
+        "{r_bad_codex:?}"
     );
     // claude-code refuses a model that is not Claude, whichever class
     for class in ["private", "public"] {

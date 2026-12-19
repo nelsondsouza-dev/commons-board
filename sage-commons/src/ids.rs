@@ -24,7 +24,7 @@ pub fn fresh_command_id() -> CommandId {
 }
 
 /// An agent's identity: a UUIDv7 (RFC 9562), lowercase and hyphenated, minted only by Commons and
-/// never reused (ADR-0047). Version 7 ids sort by creation time.
+/// never reused. Version 7 ids sort by creation time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct AgentId(Uuid);
@@ -184,6 +184,38 @@ impl fmt::Display for Slug {
 
 string_id!(Slug, Slug::new, "Slug");
 
+/// Error returned when parsing a [`ThreadId`] fails.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InvalidThreadId {
+    pub value: String,
+}
+
+impl fmt::Display for InvalidThreadId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.value.bytes().all(|b| b.is_ascii_digit()) {
+            if let Some(n) = self.value.parse::<i64>().ok().filter(|n| *n > 0) {
+                return write!(
+                    f,
+                    "invalid thread id: {:?}; did you mean 't-{n}'?",
+                    self.value
+                );
+            }
+        }
+        write!(f, "invalid thread id: {:?}", self.value)
+    }
+}
+
+impl std::error::Error for InvalidThreadId {}
+
+impl From<InvalidThreadId> for InvalidId {
+    fn from(err: InvalidThreadId) -> Self {
+        Self {
+            what: "thread id",
+            value: err.value,
+        }
+    }
+}
+
 /// A thread, written `t-<n>`: one global sequence, short enough to type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
@@ -191,19 +223,21 @@ pub struct ThreadId(pub i64);
 
 impl ThreadId {
     /// # Errors
-    /// [`InvalidId`] unless the value is `t-` and a positive number.
-    pub fn parse(value: &str) -> Result<Self, InvalidId> {
+    /// [`InvalidThreadId`] unless the value is `t-` and a positive number.
+    pub fn parse(value: &str) -> Result<Self, InvalidThreadId> {
         value
             .strip_prefix("t-")
             .and_then(|n| n.parse::<i64>().ok())
             .filter(|n| *n > 0)
             .map(Self)
-            .ok_or_else(|| invalid("thread id", value))
+            .ok_or_else(|| InvalidThreadId {
+                value: value.to_owned(),
+            })
     }
 }
 
 impl TryFrom<String> for ThreadId {
-    type Error = InvalidId;
+    type Error = InvalidThreadId;
     fn try_from(value: String) -> Result<Self, Self::Error> {
         Self::parse(&value)
     }
@@ -221,7 +255,21 @@ impl fmt::Display for ThreadId {
     }
 }
 
-string_id!(ThreadId, ThreadId::parse, "ThreadId");
+impl std::str::FromStr for ThreadId {
+    type Err = InvalidThreadId;
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Self::parse(value)
+    }
+}
+
+impl schemars::JsonSchema for ThreadId {
+    fn schema_name() -> String {
+        "ThreadId".to_owned()
+    }
+    fn json_schema(generator: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        <String as schemars::JsonSchema>::json_schema(generator)
+    }
+}
 
 /// The fencing token of a claim: grows by one for every new holding of a task.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -284,7 +332,7 @@ impl fmt::Display for Grant {
 }
 
 /// Who a participant is. Decides the grant ceiling, who may issue and retire it, and whether its
-/// handle is ever reused (ADR-0047).
+/// handle is ever reused.
 #[derive(
     Debug,
     Clone,
@@ -308,7 +356,7 @@ pub enum Kind {
     Session,
     Worker,
     Reviewer,
-    /// An external bot that brings its own name (ADR-0047 increment 3): read and post only, on the
+    /// An external bot that brings its own name: read and post only, on the
     /// channels it is granted, and never in a common room.
     Bot,
 }
@@ -437,6 +485,10 @@ mod tests {
         for bad in ["", "41", "t-", "t-0", "t--1", "t-x", "T-1"] {
             assert!(ThreadId::parse(bad).is_err(), "{bad}");
         }
+        let hint = ThreadId::parse("1").expect_err("digits only").to_string();
+        assert!(hint.contains("did you mean 't-1'?"), "{hint}");
+        let no_hint = ThreadId::parse("t-x").expect_err("bad").to_string();
+        assert!(!no_hint.contains("did you mean"), "{no_hint}");
         let json = serde_json::to_string(&t).expect("serialize");
         assert_eq!(json, "\"t-41\"");
         assert_eq!(serde_json::from_str::<ThreadId>(&json).ok(), Some(t));

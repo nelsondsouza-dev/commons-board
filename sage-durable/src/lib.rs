@@ -1,4 +1,4 @@
-//! Durable state for Sage's projects, managers and tasks (ADR-0038).
+//! Durable state for projects, managers and tasks.
 //!
 //! Each lifecycle is a pure state machine (`project`, `manager`, `task`, `effect`, `signal`). The store
 //! commits every transition, its step log row and the effects it authorises in one SQLite

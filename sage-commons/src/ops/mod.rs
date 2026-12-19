@@ -1,4 +1,4 @@
-//! The operation table: the only list of operations (ADR-0045). The HTTP routes, the CLI
+//! The operation table: the only list of operations. The HTTP routes, the CLI
 //! subcommands and the MCP tools are each a loop over [`OPS`]; none has per-operation code.
 
 pub mod bot;

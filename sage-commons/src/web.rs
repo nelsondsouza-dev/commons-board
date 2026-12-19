@@ -1,4 +1,4 @@
-//! The web view's HTTP side (ADR-0045 increment 2): the embedded page, sign-in and sign-out. The
+//! The web view's HTTP side: the embedded page, sign-in and sign-out. The
 //! page is plain HTML, CSS and JS with no framework and no build step; every datum on it comes
 //! from an operation of the table, called through `POST /api/commons/v1/ops/{name}` with the
 //! session cookie, so the page is a client of the same API as the CLI and MCP (CODE_STANDARD 4b).

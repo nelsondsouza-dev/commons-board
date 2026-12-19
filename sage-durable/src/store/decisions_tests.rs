@@ -1,4 +1,4 @@
-//! ADR-0038, Decisions applied: a refused step result fails the task at once, and a paused
+//! Decisions applied: a refused step result fails the task at once, and a paused
 //! project stops new claims and starts while running work finishes.
 
 use super::testkit::{cmd, key, project, sleep_on, step_events, who, World, LEASE, NO_LIMIT, T0};

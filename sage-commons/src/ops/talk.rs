@@ -37,8 +37,8 @@ pub(super) fn bounded(what: &'static str, text: &str, limit: usize) -> Result<()
     Ok(())
 }
 
-/// Resolve each `@token` of a body to an identity, once, when the message is written (ADR-0047
-/// "Mentions"). The body keeps the typed text; the mention row keeps the id.
+/// Resolve each `@token` of a body to an identity, once, when the message is written.
+/// The body keeps the typed text; the mention row keeps the id.
 pub(super) fn resolve(
     ctx: &Ctx<'_>,
     channel: &Channel,

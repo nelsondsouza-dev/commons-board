@@ -287,28 +287,47 @@ fn a_local_target_needs_a_loopback_endpoint_and_codex_and_opencode_are_named_but
         );
     }
     let here = std::env::current_dir().expect("cwd");
-    let codex = WakeTarget::Codex {
+    let e = WakeTarget::Codex {
         repo: here.clone(),
         model: "gpt-5.1-codex-mini".into(),
         data_class: DataClass::Private,
     };
-    let e = codex.check().expect_err("codex");
+    assert_eq!(e.check(), Ok(()));
+    let e_bad_codex = WakeTarget::Codex {
+        repo: here.clone(),
+        model: "claude-sonnet-5-5".into(),
+        data_class: DataClass::Private,
+    }
+    .check()
+    .expect_err("unapproved codex model");
     assert!(
-        e.cause.contains("`codex` adapter is not built yet")
-            && e.fix.contains("wake_runner::run_turn"),
-        "{e:?}"
+        e_bad_codex.cause.contains("not approved"),
+        "{e_bad_codex:?}"
     );
+
     let open = WakeTarget::Opencode {
         repo: here.clone(),
         model: "glm-5.3-flash".into(),
         data_class: DataClass::Private,
     };
-    assert!(open
-        .check()
-        .expect_err("opencode")
+    assert_eq!(open.check(), Ok(()));
+    let open_free_pub = WakeTarget::Opencode {
+        repo: here.clone(),
+        model: "x/y:free".into(),
+        data_class: DataClass::Public,
+    };
+    assert_eq!(open_free_pub.check(), Ok(()));
+    let open_free_priv = WakeTarget::Opencode {
+        repo: here.clone(),
+        model: "x/y:free".into(),
+        data_class: DataClass::Private,
+    }
+    .check()
+    .expect_err("free on private");
+    assert!(open_free_priv
         .cause
-        .contains("`opencode` adapter is not built yet"));
-    // the policy is checked before the adapter: an unapproved model is refused as such
+        .contains("not approved for private code"));
+
     let bad = WakeTarget::Opencode {
         repo: here,
         model: "gpt-5".into(),

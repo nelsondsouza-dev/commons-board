@@ -287,7 +287,7 @@ fn review_is_by_someone_else_but_the_owner_may_accept_his_own_work() {
         "not_granted",
         "the member holds no review grant"
     );
-    // The owner submits and accepts his own work (ADR-0045 decision 2).
+    // The owner submits and accepts their own work.
     let o = w.task("mine", &[]);
     let oe = w.claim(&w.kit.owner, &o, 600)["epoch"].clone();
     w.kit.ok(

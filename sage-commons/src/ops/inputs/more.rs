@@ -1,4 +1,4 @@
-//! Inputs of the request, wake, vote and edit operations (increment 4), kept apart so no file
+//! Inputs of the request, wake, vote and edit operations, kept apart so no file
 //! passes the size limit. The `input!` macros are defined in the parent before this module.
 
 use super::*;
@@ -79,7 +79,7 @@ input!(IdentitySetWakeIn {
     #[arg(long)]
     #[serde(default)]
     profile: Option<Slug>,
-    /// The harness: `claude-code` (default) or `local`; `codex` and `opencode` are named, not built.
+    /// The harness: `claude-code` (default), `codex`, `opencode`, or `local`.
     #[arg(long, value_enum)]
     #[serde(default)]
     harness: Option<crate::wake::Harness>,

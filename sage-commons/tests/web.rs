@@ -1,4 +1,4 @@
-//! The HTTP side of increment 2, against a real server on a loopback port and a real store: which
+//! The HTTP side of the web view, against a real server on a loopback port and a real store: which
 //! `Host` and `Origin` values are accepted, sign-in by one-time link and by pasted token, the
 //! read-only session, and the embedded page (its CSP and the operations it calls).
 

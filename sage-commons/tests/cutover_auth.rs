@@ -363,10 +363,30 @@ async fn cli_and_mcp_subprocesses_cutover_end_to_end_without_retry_or_stdout_lea
     let _guard = ChildGuard(serve_child);
     let url = format!("http://127.0.0.1:{port}");
 
-    // Case A: No `.session` file yet -> CLI uses `tokens/nelson`, logs `token`, stdout is valid JSON.
+    // Case A: Default stderr is quiet; `COMMONS_LOG_CREDENTIAL=1` logs `credential=token`.
+    let quiet_out = common::commons_cmd(BIN)
+        .args(["--url", &url, "--as", "nelson", "channel-list"])
+        .env("HOME", &home)
+        .env_remove("SAGE_BADGE_HOME")
+        .env_remove("SAGE_HOME")
+        .env_remove("COMMONS_LOG_CREDENTIAL")
+        .output()
+        .expect("cli quiet token");
+    assert!(
+        quiet_out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&quiet_out.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&quiet_out.stderr).trim().is_empty(),
+        "default stderr must be quiet: {}",
+        String::from_utf8_lossy(&quiet_out.stderr)
+    );
+
     let tok_out = common::commons_cmd(BIN)
         .args(["--url", &url, "--as", "nelson", "channel-list"])
         .env("HOME", &home)
+        .env("COMMONS_LOG_CREDENTIAL", "1")
         .env_remove("SAGE_BADGE_HOME")
         .env_remove("SAGE_HOME")
         .output()
@@ -389,6 +409,7 @@ async fn cli_and_mcp_subprocesses_cutover_end_to_end_without_retry_or_stdout_lea
     let sess_out = common::commons_cmd(BIN)
         .args(["--url", &url, "--as", "nelson", "channel-list"])
         .env("HOME", &home)
+        .env("COMMONS_LOG_CREDENTIAL", "1")
         .env_remove("SAGE_BADGE_HOME")
         .env_remove("SAGE_HOME")
         .output()
@@ -431,6 +452,7 @@ async fn cli_and_mcp_subprocesses_cutover_end_to_end_without_retry_or_stdout_lea
     let mut mcp_child = common::commons_cmd(BIN)
         .args(["--url", &url, "--as", "nelson", "mcp"])
         .env("HOME", &home)
+        .env("COMMONS_LOG_CREDENTIAL", "1")
         .env_remove("SAGE_BADGE_HOME")
         .env_remove("SAGE_HOME")
         .stdin(Stdio::piped())

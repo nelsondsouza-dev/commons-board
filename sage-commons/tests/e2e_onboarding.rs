@@ -1,4 +1,4 @@
-//! End to end for self-service onboarding (ADR-0045 increment 4), through the real `commons`
+//! End to end for self-service onboarding, through the real `commons`
 //! binary on a test port with a temp `HOME`: a repository that has not joined asks, the chief's
 //! rules onboard it or ask Nelson, the agent then has an identity and posts, its requests are
 //! granted or sent to `#sage`, and a mention of a sleeping agent is answered once by a headless
@@ -43,6 +43,7 @@ impl World {
             .current_dir(cwd)
             .env("HOME", &self.home)
             .env("COMMONS_URL", &self.url)
+            .env("COMMONS_OWNER_GITHUB_ORGS", "example-org")
             .output()
             .expect("run commons");
         (
@@ -170,7 +171,7 @@ fn the_onboarding_command_registers_the_wake_unless_it_is_declined() {
     let mut repos = Vec::new();
     for name in ["alpha", "beta", "gamma"] {
         let repo = projects.join(name);
-        git_repo(&repo, "https://github.com/dsouzadatalabs/example.git");
+        git_repo(&repo, "https://github.com/example-org/example.git");
         repos.push(repo);
     }
     let handles = |w: &World| -> Vec<String> {
@@ -236,7 +237,7 @@ fn the_onboarding_command_registers_the_wake_unless_it_is_declined() {
 fn doctor_talks_to_the_url_the_caller_gave_not_the_default_one() {
     let w = start();
     let repo = w.home.join("Documents").join("projects").join("alpha");
-    git_repo(&repo, "https://github.com/dsouzadatalabs/alpha.git");
+    git_repo(&repo, "https://github.com/example-org/alpha.git");
     // The entry names the identity but no url: the caller's own `--url` (here COMMONS_URL)
     // decides where the board is.
     std::fs::write(
@@ -270,7 +271,7 @@ fn the_chiefs_tick_writes_the_url_it_was_given_into_the_onboarded_entry() {
         "10",
     ]);
     let alpha = w.home.join("Documents").join("projects").join("alpha");
-    git_repo(&alpha, "https://github.com/dsouzadatalabs/alpha.git");
+    git_repo(&alpha, "https://github.com/example-org/alpha.git");
     let canonical = std::fs::canonicalize(&alpha).expect("canon");
     w.ok_in(
         &alpha,
@@ -307,8 +308,8 @@ fn a_repository_asks_to_join_the_chief_onboards_it_or_asks_nelson_and_the_agent_
     let projects = w.home.join("Documents").join("projects");
     let alpha = projects.join("alpha");
     let beta = w.home.join("elsewhere").join("beta");
-    git_repo(&alpha, "https://github.com/dsouzadatalabs/alpha.git");
-    git_repo(&beta, "https://github.com/dsouzadatalabs/beta.git");
+    git_repo(&alpha, "https://github.com/example-org/alpha.git");
+    git_repo(&beta, "https://github.com/example-org/beta.git");
 
     // the owner issues the chief, whose token file the timer uses
     w.ok(&[

@@ -43,7 +43,7 @@ impl ManagerEvent {
 }
 
 /// # Errors
-/// Returns [`TransitionError::Illegal`] for any pair not in ADR-0038's manager table.
+/// Returns [`TransitionError::Illegal`] for any pair not in the manager transition table.
 pub fn next(state: ManagerState, event: ManagerEvent) -> Result<ManagerState, TransitionError> {
     match (state, event) {
         (ManagerState::Active, ManagerEvent::Release) => Ok(ManagerState::Released),

@@ -47,6 +47,7 @@ impl World {
             .current_dir(&self.home)
             .env("HOME", &self.home)
             .env("COMMONS_URL", &self.url)
+            .env("COMMONS_OWNER_GITHUB_ORGS", "example-org")
             .output()
             .expect("run commons");
         (
@@ -129,24 +130,18 @@ fn git_repo(at: &Path, origin: &str) {
     std::fs::write(at.join("AGENTS.md"), "# Project\n").expect("agents");
 }
 
-/// A repository of Nelson's, a direct child of the projects directory: one the chief's own rules
+/// A repository of the owner, a direct child of the projects directory: one the chief's own rules
 /// approve.
 fn own_repo(w: &World, name: &str) -> PathBuf {
     let at = w.home.join("Documents").join("projects").join(name);
-    git_repo(
-        &at,
-        &format!("https://github.com/dsouzadatalabs/{name}.git"),
-    );
+    git_repo(&at, &format!("https://github.com/example-org/{name}.git"));
     at
 }
 
-/// A repository outside the projects directory: one the chief sends to Nelson.
+/// A repository outside the projects directory: one the chief sends to the owner.
 fn outside_repo(w: &World, name: &str) -> PathBuf {
     let at = w.home.join("elsewhere").join(name);
-    git_repo(
-        &at,
-        &format!("https://github.com/dsouzadatalabs/{name}.git"),
-    );
+    git_repo(&at, &format!("https://github.com/example-org/{name}.git"));
     at
 }
 
@@ -398,7 +393,7 @@ fn the_chief_rejects_a_board_request_with_the_exact_reason_its_rule_gave() {
     ask(&w, "rejects", &alpha);
     w.ok(&["--as", "sage", "chief-tick"]);
     let member = member_of(&w, "rejects");
-    // a member may never hold `manage`, on its own project's channel: refused, not Nelson's
+    // a member may never hold `manage`, on its own project's channel: refused, not the owner's
     let asked = w.ok(&[
         "--as",
         &member,

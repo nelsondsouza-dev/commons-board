@@ -1,4 +1,4 @@
-//! Who reads and who administers (`Access.tla`, ADR-0045 increment 2): the owner reads everything
+//! Who reads and who administers (`Access.tla`): the owner reads everything
 //! and nothing revokes it, only the owner and the chief administer, a manager only requests crew,
 //! and every identity joins `#lounge` on issue. Real flows through [`run`], real SQLite.
 

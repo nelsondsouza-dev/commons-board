@@ -40,9 +40,9 @@ pub enum FailReason {
     Reported { message: String },
     /// Its step was claimed the maximum number of times without finishing.
     Exhausted,
-    /// It reached the step limit (ADR-0038, Bounds).
+    /// It reached the step limit.
     StepLimit,
-    /// The store deterministically refused the worker's step result (ADR-0038, Decisions applied).
+    /// The store deterministically refused the worker's step result.
     Refused { refusal: Refusal },
 }
 
@@ -146,7 +146,7 @@ fn wake_matches(park: &Park, wake: &Wake) -> bool {
 
 /// # Errors
 /// Returns [`TransitionError::WakeMismatch`] for a wake its park does not wait for, and
-/// [`TransitionError::Illegal`] for any other pair not in ADR-0038's task table.
+/// [`TransitionError::Illegal`] for any other pair not in the task transition table.
 pub fn next(state: &TaskState, event: &TaskEvent) -> Result<TaskState, TransitionError> {
     use TaskEvent as E;
     use TaskState as S;

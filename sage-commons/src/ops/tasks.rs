@@ -17,8 +17,8 @@ use crate::store::{agents, grants};
 use crate::task::{TaskEvent, TaskState};
 use serde_json::{json, Value};
 
-/// A lease is 60 s to 24 h, borrowed from the reference design's `LeaseSeconds`. Provisional
-/// (ADR-0045 bounds): replace with a measured range of real claim durations after a month of use.
+/// A lease is 60 s to 24 h. Provisional: replace with a measured range of real claim durations
+/// after a month of use.
 const LEASE_MIN_SECS: u64 = 60;
 const LEASE_MAX_SECS: u64 = 24 * 60 * 60;
 

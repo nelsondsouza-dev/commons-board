@@ -1,4 +1,4 @@
-//! Cutover verification against the Badge Office (ADR-0054 section 8).
+//! Cutover verification against the Badge Office.
 //!
 //! While both authorities are live, a Commons token or web session is still checked locally. When a
 //! badge service is configured, every credential is also checked there first, so suspending or

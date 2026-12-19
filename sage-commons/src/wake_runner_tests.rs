@@ -30,6 +30,8 @@ pub(super) fn claim() -> Value {
 pub(super) fn cfg(claude: &Path, dir: &Path) -> Cfg {
     Cfg {
         claude: claude.to_path_buf(),
+        codex: "codex".into(),
+        opencode: "opencode".into(),
         commons: "commons".into(),
         data_dir: dir.to_path_buf(),
         url: "http://127.0.0.1:1".into(),
@@ -159,24 +161,8 @@ async fn run_claude_refuses_a_target_that_is_not_a_headless_claude_harness() {
 }
 
 #[tokio::test]
-async fn the_adapters_that_are_named_but_not_built_refuse_in_run_turn() {
+async fn sage_lane_refuses_in_run_turn() {
     let dir = tempfile::tempdir().expect("dir");
-    let opencode = WakeTarget::Opencode {
-        repo: "/r".into(),
-        model: "x/y:free".into(),
-        data_class: DataClass::Private,
-    };
-    assert_eq!(
-        run_turn(
-            &cfg(Path::new("claude"), dir.path()),
-            &opencode,
-            "tycho",
-            &claim()
-        )
-        .await
-        .expect_err("not built"),
-        "the opencode adapter is not built yet"
-    );
     assert_eq!(
         run_turn(
             &cfg(Path::new("claude"), dir.path()),
@@ -289,7 +275,7 @@ async fn the_local_adapter_asks_a_loopback_openai_compatible_server_and_returns_
         content.starts_with("You are @tycho") && content.contains("look at the build"),
         "{content}"
     );
-    // a server that is not there, and the adapter that is named but not built, report why
+    // a server that is not there reports why
     let gone = WakeTarget::Local {
         model: "m".into(),
         endpoint: "http://127.0.0.1:1/v1".into(),
@@ -299,15 +285,6 @@ async fn the_local_adapter_asks_a_loopback_openai_compatible_server_and_returns_
         .await
         .expect_err("no server")
         .contains("cannot reach"));
-    let codex = WakeTarget::Codex {
-        repo: "/r".into(),
-        model: "gpt-5".into(),
-        data_class: DataClass::Private,
-    };
-    assert!(run_turn(&cfg, &codex, "tycho", &claim())
-        .await
-        .expect_err("not built")
-        .contains("not built yet"));
 }
 
 #[test]
@@ -417,4 +394,213 @@ async fn a_board_that_cannot_be_reached_is_reported_for_the_reply_and_for_the_fa
         "{failed}"
     );
     assert!(failed.get("ended").is_none(), "{failed}");
+}
+
+#[tokio::test]
+async fn codex_and_opencode_adapters_pass_prompt_return_stdout_and_respect_env_overrides() {
+    let dir = tempfile::tempdir().expect("dir");
+    let repo = dir.path().join("repo");
+    std::fs::create_dir_all(&repo).expect("repo");
+    std::fs::create_dir_all(dir.path().join("tokens")).expect("tokens");
+    std::fs::write(dir.path().join("tokens/tycho"), "tok-secret-999\n").expect("token");
+
+    let codex_seen = repo.join("codex-argv");
+    let codex_stub = dir.path().join("stub-codex");
+    sage_testkit::write_executable(
+        &codex_stub,
+        &format!(
+            "#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done > {}\nprintf '  Codex wake answer.  \\n'\n",
+            codex_seen.display()
+        ),
+    )
+    .expect("codex stub");
+
+    let opencode_seen = repo.join("opencode-argv");
+    let opencode_stub = dir.path().join("stub-opencode");
+    sage_testkit::write_executable(
+        &opencode_stub,
+        &format!(
+            "#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done > {}\nprintf '  OpenCode wake answer.  \\n'\n",
+            opencode_seen.display()
+        ),
+    )
+    .expect("opencode stub");
+
+    let mut run_cfg = cfg(Path::new("claude"), dir.path());
+    run_cfg.codex = codex_stub.clone();
+    run_cfg.opencode = opencode_stub.clone();
+
+    let codex_target = WakeTarget::Codex {
+        repo: repo.clone(),
+        model: "gpt-5.1-codex-mini".into(),
+        data_class: DataClass::Private,
+    };
+    let codex_reply = run_turn(&run_cfg, &codex_target, "tycho", &claim())
+        .await
+        .expect("codex reply");
+    assert_eq!(codex_reply, "Codex wake answer.");
+    let codex_argv = std::fs::read_to_string(&codex_seen).expect("codex argv");
+    assert!(
+        codex_argv.contains("exec\n--sandbox\nread-only\n--skip-git-repo-check\n--ephemeral\n--color\nnever\n--model\ngpt-5.1-codex-mini\n"),
+        "{codex_argv}"
+    );
+    assert!(codex_argv.contains("You are @tycho"), "{codex_argv}");
+
+    let opencode_target = WakeTarget::Opencode {
+        repo: repo.clone(),
+        model: "glm-5.3-flash".into(),
+        data_class: DataClass::Private,
+    };
+    let opencode_reply = run_turn(&run_cfg, &opencode_target, "tycho", &claim())
+        .await
+        .expect("opencode reply");
+    assert_eq!(opencode_reply, "OpenCode wake answer.");
+    let opencode_argv = std::fs::read_to_string(&opencode_seen).expect("opencode argv");
+    assert!(
+        opencode_argv.contains("run\n--model\nglm-5.3-flash\n--archived\n"),
+        "{opencode_argv}"
+    );
+    assert!(opencode_argv.contains("You are @tycho"), "{opencode_argv}");
+
+    // Secret in stdout is held by settle via check_reply.
+    let leaky_stdout = dir.path().join("leaky-codex");
+    sage_testkit::write_executable(&leaky_stdout, "#!/bin/sh\necho 'here is tok-secret-999'\n")
+        .expect("leaky stdout");
+    let mut leaky_cfg = cfg(Path::new("claude"), dir.path());
+    leaky_cfg.codex = leaky_stdout;
+    let outcome = run_turn(&leaky_cfg, &codex_target, "tycho", &claim()).await;
+    let gone = Client::new("http://127.0.0.1:1", None);
+    let settled = settle(&gone, &leaky_cfg, "tycho", &json!(1), &json!(1), outcome).await;
+    assert_eq!(settled["result"], "held", "{settled}");
+}
+
+#[test]
+fn codex_and_opencode_respect_env_overrides() {
+    let _lock = ENV_LOCK.lock().expect("env lock");
+    struct EnvGuard(&'static str, Option<OsString>);
+    impl Drop for EnvGuard {
+        fn drop(&mut self) {
+            match self.1.take() {
+                Some(v) => std::env::set_var(self.0, v),
+                None => std::env::remove_var(self.0),
+            }
+        }
+    }
+    let dir = tempfile::tempdir().expect("dir");
+    let repo = dir.path().join("repo");
+    std::fs::create_dir_all(&repo).expect("repo");
+
+    let codex_stub = dir.path().join("stub-codex");
+    sage_testkit::write_executable(&codex_stub, "#!/bin/sh\necho 'Env Codex reply'\n")
+        .expect("codex stub");
+    let opencode_stub = dir.path().join("stub-opencode");
+    sage_testkit::write_executable(&opencode_stub, "#!/bin/sh\necho 'Env OpenCode reply'\n")
+        .expect("opencode stub");
+
+    let _g1 = EnvGuard("COMMONS_CODEX", std::env::var_os("COMMONS_CODEX"));
+    let _g2 = EnvGuard("COMMONS_OPENCODE", std::env::var_os("COMMONS_OPENCODE"));
+    std::env::set_var("COMMONS_CODEX", &codex_stub);
+    std::env::set_var("COMMONS_OPENCODE", &opencode_stub);
+
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("runtime");
+    let default_cfg = cfg(Path::new("claude"), dir.path());
+    let codex_target = WakeTarget::Codex {
+        repo: repo.clone(),
+        model: "gpt-5.1-codex-mini".into(),
+        data_class: DataClass::Private,
+    };
+    let opencode_target = WakeTarget::Opencode {
+        repo,
+        model: "glm-5.3-flash".into(),
+        data_class: DataClass::Private,
+    };
+    assert_eq!(
+        rt.block_on(run_turn(&default_cfg, &codex_target, "tycho", &claim()))
+            .expect("env codex"),
+        "Env Codex reply"
+    );
+    assert_eq!(
+        rt.block_on(run_turn(&default_cfg, &opencode_target, "tycho", &claim()))
+            .expect("env opencode"),
+        "Env OpenCode reply"
+    );
+}
+
+#[tokio::test]
+async fn codex_and_opencode_adapters_scrub_stderr_and_enforce_timeout() {
+    let dir = tempfile::tempdir().expect("dir");
+    let repo = dir.path().join("repo");
+    std::fs::create_dir_all(&repo).expect("repo");
+    std::fs::create_dir_all(dir.path().join("tokens")).expect("tokens");
+    std::fs::write(dir.path().join("tokens/tycho"), "tok-secret-999\n").expect("token");
+
+    let codex_err_stub = dir.path().join("codex-err");
+    sage_testkit::write_executable(
+        &codex_err_stub,
+        "#!/bin/sh\necho 'auth failed tok-secret-999' >&2\nexit 2\n",
+    )
+    .expect("codex err");
+    let opencode_err_stub = dir.path().join("opencode-err");
+    sage_testkit::write_executable(
+        &opencode_err_stub,
+        "#!/bin/sh\necho 'provider error' >&2\nexit 3\n",
+    )
+    .expect("opencode err");
+
+    let mut run_cfg = cfg(Path::new("claude"), dir.path());
+    run_cfg.codex = codex_err_stub;
+    run_cfg.opencode = opencode_err_stub;
+
+    let codex_target = WakeTarget::Codex {
+        repo: repo.clone(),
+        model: "gpt-5.1-codex-mini".into(),
+        data_class: DataClass::Private,
+    };
+    let codex_err = run_turn(&run_cfg, &codex_target, "tycho", &claim())
+        .await
+        .expect_err("codex fail");
+    assert!(!codex_err.contains("tok-secret-999"), "{codex_err}");
+    assert!(codex_err.contains("[redacted stderr]"), "{codex_err}");
+
+    let opencode_target = WakeTarget::Opencode {
+        repo: repo.clone(),
+        model: "glm-5.3-flash".into(),
+        data_class: DataClass::Private,
+    };
+    let opencode_err = run_turn(&run_cfg, &opencode_target, "tycho", &claim())
+        .await
+        .expect_err("opencode fail");
+    assert!(
+        opencode_err.contains("provider error") && opencode_err.contains("exit status: 3"),
+        "{opencode_err}"
+    );
+
+    // Timeout enforcement.
+    let slow_stub = dir.path().join("slow-harness");
+    sage_testkit::write_executable(&slow_stub, "#!/bin/sh\nsleep 5\n").expect("slow stub");
+    run_cfg.codex = slow_stub.clone();
+    run_cfg.opencode = slow_stub;
+    let t1 = run_codex_with_timeout(
+        &run_cfg,
+        &codex_target,
+        "tycho",
+        &claim(),
+        Duration::from_millis(100),
+    )
+    .await
+    .expect_err("codex timeout");
+    assert!(t1.contains("took longer than"), "{t1}");
+    let t2 = run_opencode_with_timeout(
+        &run_cfg,
+        &opencode_target,
+        "tycho",
+        &claim(),
+        Duration::from_millis(100),
+    )
+    .await
+    .expect_err("opencode timeout");
+    assert!(t2.contains("took longer than"), "{t2}");
 }

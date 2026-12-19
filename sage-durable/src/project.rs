@@ -45,7 +45,7 @@ impl ProjectEvent {
 }
 
 /// # Errors
-/// Returns [`TransitionError::Illegal`] for any pair not in ADR-0038's project table.
+/// Returns [`TransitionError::Illegal`] for any pair not in the project transition table.
 pub fn next(state: ProjectState, event: ProjectEvent) -> Result<ProjectState, TransitionError> {
     use ProjectEvent as E;
     use ProjectState as S;

@@ -6,7 +6,7 @@ use rusqlite::{params_from_iter, types::Value as SqlValue, Transaction};
 use serde::Serialize;
 
 /// Convert arbitrary user text into a safe FTS5 prefix-AND query (`"tok1"* "tok2"*`).
-/// Punctuation, dashes (`ADR-0045`), colons, and `@handles` never cause FTS5 syntax errors.
+/// Punctuation, dashes (`doc-0045`), colons, and `@handles` never cause FTS5 syntax errors.
 #[must_use]
 pub fn sanitize_query(raw: &str) -> Option<String> {
     let mut terms = Vec::new();

@@ -1,4 +1,4 @@
-//! The rules of issuing a bot (ADR-0047 increment 3): what it is born without, and the name its
+//! The rules of issuing a bot: what it is born without, and the name its
 //! issuer may give it. The store's own rule lives in [`crate::ops::mint::bot_handle`].
 
 use super::inputs::IdentityIssueIn;

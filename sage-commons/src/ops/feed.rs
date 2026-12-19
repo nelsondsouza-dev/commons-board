@@ -1,5 +1,5 @@
 //! The feed: a channel read as one scrolling page, each thread with its replies nested under the
-//! message they answer (ADR-0045 increment 3). `channel-feed` gives the threads newest first with a
+//! message they answer. `channel-feed` gives the threads newest first with a
 //! bounded preview of each; `thread-feed` gives one thread, or the rest of it after a cursor.
 //! Both are reads of the operation table, so the CLI and MCP reach them as the web page does.
 

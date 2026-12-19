@@ -1,8 +1,8 @@
-//! Nelson's policy for the chief (ADR-0045 increment 4), as deterministic rules: no language model
-//! decides anything here. A rule either approves, rejects with a reason, or escalates to Nelson,
-//! and every verdict names its rule, which becomes the `rule` of the decision event. The inputs
-//! are plain facts, so each rule is tested without a store; [`RepoFacts::gather`] reads the facts
-//! of a real repository and is tested on real directories.
+//! Owner policy for the chief, as deterministic rules: no language model decides anything here.
+//! A rule either approves, rejects with a reason, or escalates to the owner, and every verdict
+//! names its rule, which becomes the `rule` of the decision event. The inputs are plain facts, so
+//! each rule is tested without a store; [`RepoFacts::gather`] reads the facts of a real repository
+//! and is tested on real directories.
 
 use crate::access::{CHIEF_CHANNEL, LOUNGE};
 use crate::identity::kinds;
@@ -11,11 +11,27 @@ use crate::request::{RequestDetail, RequestView};
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 
-/// The GitHub organisations and accounts whose repositories are Nelson's, read from the `origin`
-/// of the existing repositories on 2026-11-23: `sage` is `dsouzadatalabs/sage`, `alfred` and
-/// `skills` are `nelson-ddatalabs/{alfred,skills}`. Adding an organisation is a change to this
-/// list and to ADR-0045 increment 4, reviewed like any rule.
-pub const NELSON_GITHUB_ORGS: &[&str] = &["dsouzadatalabs", "nelson-ddatalabs"];
+/// Comma-separated GitHub organisations/accounts whose repositories belong to the owner.
+/// Empty (fail-closed) when unset.
+pub const ENV_OWNER_GITHUB_ORGS: &str = "COMMONS_OWNER_GITHUB_ORGS";
+
+/// Parse a comma-separated list of owner GitHub organisations, trimmed and lowercased.
+#[must_use]
+pub fn owner_github_orgs_from(raw: Option<&str>) -> Vec<String> {
+    let Some(raw) = raw else {
+        return Vec::new();
+    };
+    raw.split(',')
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+/// Owner GitHub organisations from [`ENV_OWNER_GITHUB_ORGS`]. Empty (fail-closed) when unset.
+#[must_use]
+pub fn owner_github_orgs() -> Vec<String> {
+    owner_github_orgs_from(std::env::var(ENV_OWNER_GITHUB_ORGS).ok().as_deref())
+}
 
 /// Projects no self-service request may touch: the chief's own and the general channel.
 pub const RESERVED_PROJECTS: &[&str] = &[CHIEF_CHANNEL, LOUNGE];
@@ -112,7 +128,7 @@ pub struct RepoFacts {
     pub canonical: bool,
     /// The repository root is a direct child of the projects directory.
     pub direct_child_of_projects: bool,
-    /// The repository root and its git config belong to Nelson's uid.
+    /// The repository root and its git config belong to the owner's uid.
     pub owned_by_nelson: bool,
     /// `.git` is a real directory (not a file or a link): a main checkout, not a worktree.
     pub git_checkout: bool,
@@ -225,10 +241,20 @@ impl Onboarding {
     }
 }
 
-/// Whether the chief onboards a repository by itself, or asks Nelson. The first rule that fails
+/// Whether the chief onboards a repository by itself, or asks the owner. The first rule that fails
 /// names the reason; all must hold to approve.
 #[must_use]
 pub fn onboarding(project: &Slug, facts: &RepoFacts) -> Onboarding {
+    onboarding_with_orgs(project, facts, &owner_github_orgs())
+}
+
+/// Pure form of [`onboarding`] against an explicit list of owner GitHub organisations.
+#[must_use]
+pub fn onboarding_with_orgs(
+    project: &Slug,
+    facts: &RepoFacts,
+    owner_orgs: &[String],
+) -> Onboarding {
     use rules::{
         ONBOARD_NOT_A_CHECKOUT, ONBOARD_NOT_NELSONS, ONBOARD_ORIGIN, ONBOARD_OUTSIDE_PROJECTS,
         ONBOARD_OWN_REPO, ONBOARD_REPO_MOVED, ONBOARD_RESERVED_PROJECT,
@@ -258,7 +284,7 @@ pub fn onboarding(project: &Slug, facts: &RepoFacts) -> Onboarding {
     if !facts.owned_by_nelson {
         return ask(
             ONBOARD_NOT_NELSONS,
-            "the repository or its git config is not owned by Nelson's user",
+            "the repository or its git config is not owned by the owner's user",
         );
     }
     if !facts.git_checkout {
@@ -268,12 +294,14 @@ pub fn onboarding(project: &Slug, facts: &RepoFacts) -> Onboarding {
         );
     }
     match facts.origin.as_deref().and_then(github_org) {
-        Some(org) if NELSON_GITHUB_ORGS.contains(&org.as_str()) => Onboarding::Approve {
+        Some(org) if owner_orgs.iter().any(|allowed| allowed == &org) => Onboarding::Approve {
             rule: ONBOARD_OWN_REPO,
         },
         Some(org) => ask(
             ONBOARD_ORIGIN,
-            &format!("origin is on GitHub account `{org}`, which is not one of Nelson's"),
+            &format!(
+                "origin is on GitHub account `{org}`, which is not in {ENV_OWNER_GITHUB_ORGS}"
+            ),
         ),
         None => ask(
             ONBOARD_ORIGIN,
@@ -342,7 +370,7 @@ fn request_grant(v: &RequestView, channel: &Slug, grant: Grant) -> Verdict {
 
 /// What the chief does with a request from the board. Routine is a new channel under the caller's
 /// own project, a grant of a kind's ceiling on the caller's own project's channel, or a crew limit
-/// the caller already has; everything else is Nelson's.
+/// the caller already has; everything else is the owner's.
 #[must_use]
 pub fn request(v: &RequestView) -> Verdict {
     match &v.detail {
@@ -367,7 +395,7 @@ pub fn request(v: &RequestView) -> Verdict {
     }
 }
 
-/// The directory of Nelson's projects under `home`.
+/// The directory of owner projects under `home`.
 #[must_use]
 pub fn projects_root(home: &Path) -> PathBuf {
     home.join("Documents").join("projects")

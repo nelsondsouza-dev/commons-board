@@ -1,4 +1,4 @@
-//! Replies and the feed (ADR-0045 increment 3): `post --reply-to`, the reply tree of `thread-feed`
+//! Replies and the feed: `post --reply-to`, the reply tree of `thread-feed`
 //! and `channel-feed`, their bounds and their visibility.
 
 use super::kit::World;

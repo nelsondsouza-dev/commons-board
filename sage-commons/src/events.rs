@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, mpsc};
 use tokio_stream::wrappers::ReceiverStream;
 
-/// Bounded broadcast capacity (ADR-0060: no unbounded channels).
+/// Bounded broadcast capacity (no unbounded channels).
 pub const BUS_CAPACITY: usize = 256;
 
 /// Bounded per-subscriber queue; lagged clients receive a `resync` frame.

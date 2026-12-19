@@ -55,7 +55,7 @@ fn sources(dir: &Path, out: &mut Vec<(String, String)>) {
     }
 }
 
-/// One module per lifecycle owns its state column (ADR-0045 "one write path per lifecycle"): a
+/// One module per lifecycle owns its state column ("one write path per lifecycle"): a
 /// write of that column from anywhere else fails here.
 #[test]
 fn one_writer_per_state_column() {

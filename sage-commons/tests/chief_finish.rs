@@ -162,13 +162,10 @@ fn git_repo(at: &Path, origin: &str) {
     std::fs::write(at.join("AGENTS.md"), "# Project\n").expect("agents");
 }
 
-/// A repository of Nelson's, a direct child of the projects directory, asked in as `name`.
+/// A repository of the owner, a direct child of the projects directory, asked in as `name`.
 fn asked(w: &World, name: &str) -> String {
     let repo = w.home.join("Documents").join("projects").join(name);
-    git_repo(
-        &repo,
-        &format!("https://github.com/dsouzadatalabs/{name}.git"),
-    );
+    git_repo(&repo, &format!("https://github.com/example-org/{name}.git"));
     let asked = w.ok(
         &w.home,
         &[
@@ -252,17 +249,17 @@ fn the_facts_of_a_path_are_what_a_tick_would_gather_from_the_real_repository() {
     let root = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("scratch");
     let home = root.path().join("home");
     let repo = home.join("Documents").join("projects").join("gamma");
-    git_repo(&repo, "https://github.com/dsouzadatalabs/gamma.git");
+    git_repo(&repo, "https://github.com/example-org/gamma.git");
     std::fs::write(
         repo.join(".git").join("config"),
-        "[core]\n\tbare = false\n[remote \"origin\"]\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n\tmirror\n\turl = git@github.com:dsouzadatalabs/gamma.git\n",
+        "[core]\n\tbare = false\n[remote \"origin\"]\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n\tmirror\n\turl = git@github.com:example-org/gamma.git\n",
     )
     .expect("a real git config with a bare line");
     let uid = std::os::unix::fs::MetadataExt::uid(&std::fs::metadata(&home).expect("home"));
     let facts = chief::facts_of(&repo, &home, uid);
     assert_eq!(
         facts.origin.as_deref(),
-        Some("git@github.com:dsouzadatalabs/gamma.git"),
+        Some("git@github.com:example-org/gamma.git"),
         "{facts:?}"
     );
     assert_eq!(

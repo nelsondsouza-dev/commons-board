@@ -1,4 +1,4 @@
-//! The request lifecycle (ADR-0045 increment 4, `Requests.tla`): one machine for both kinds of
+//! The request lifecycle (`Requests.tla`): one machine for both kinds of
 //! request, the access request an agent in a repository without an identity files in
 //! `~/.sage/commons/requests/` and the `request` an identity with a project files on the board.
 //! `Pending` is the only state with edges out: it is decided once (approved or rejected by the
@@ -63,7 +63,7 @@ pub enum RequestError {
         state: &'static str,
     },
     AlreadyEscalated,
-    /// An escalated request is Nelson's: the chief may not decide it.
+    /// An escalated request is the owner's: the chief may not decide it.
     EscalatedNeedsOwner,
     /// Only the owner and the chief decide.
     NotADecider {
@@ -164,7 +164,7 @@ pub enum RequestKind {
     Grant,
     /// A raise of the caller's crew limit.
     CrewLimit,
-    /// Anything else: always Nelson's.
+    /// Anything else: always the owner's.
     Other,
 }
 

@@ -5,8 +5,7 @@
 //! `src/routes/(app)/wiki/[...path]`). `<slug>` is alfred's own `slugify` of the page title
 //! (`src/lib/server/domain/types.ts`), and the page title is the pool entry's `wikipedia` field, the
 //! English Wikipedia article title, which is stable and unambiguous where a display name is not.
-//! The scheme is recorded in ADR-0045, "increment 2"; the generator that writes the briefs
-//! (`scripts/commons_pool_briefs.py`) names each page by the same slug.
+//! The generator that writes the briefs (`scripts/commons_pool_briefs.py`) names each page by the same slug.
 
 use super::pool::PoolEntry;
 

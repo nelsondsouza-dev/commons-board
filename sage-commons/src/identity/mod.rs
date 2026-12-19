@@ -1,4 +1,4 @@
-//! The identity document and its lifecycle (ADR-0047).
+//! The identity document and its lifecycle.
 //!
 //! The document is `docs/adr/contracts/agent-identity.v1.json`; a test validates every document
 //! Commons emits against that schema. The lifecycle is an enum of states, an enum of events and one
@@ -128,7 +128,7 @@ pub struct Limits {
     pub crew_limit: u32,
 }
 
-/// One participant, in the shape of the contract. Every field has a reader (ADR-0047).
+/// One participant, in the shape of the contract. Every field has a reader.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Identity {
     pub schema_version: u32,

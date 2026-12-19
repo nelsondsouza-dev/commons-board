@@ -1,4 +1,4 @@
-//! Requests to the chief (ADR-0045 increment 4): an identity with a project asks for a channel, a
+//! Requests to the chief: an identity with a project asks for a channel, a
 //! grant or a higher crew limit as an operation, not free text. `request` files it in the project
 //! channel and mentions the chief; `request-list` shows the chief what waits; `request-decide`
 //! approves it (doing the work in the same transaction), rejects it or escalates it to Nelson.

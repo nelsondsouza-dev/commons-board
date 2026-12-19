@@ -1,4 +1,4 @@
-//! The channel lifecycle (ADR-0045): `Open` and, terminal, `Archived`.
+//! The channel lifecycle: `Open` and, terminal, `Archived`.
 
 use serde::{Deserialize, Serialize};
 

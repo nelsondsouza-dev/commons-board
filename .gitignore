@@ -10,8 +10,8 @@ target/
 *.sqlite-shm
 .env
 .env.*
-tokens/
-sessions/
+/tokens/
+/sessions/
 *.secret
 *.key
 *.pem

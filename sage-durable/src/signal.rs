@@ -67,7 +67,7 @@ impl SlotEvent {
 }
 
 /// # Errors
-/// [`TransitionError::Illegal`] for every pair not in ADR-0038's signal table (ADR-0044).
+/// [`TransitionError::Illegal`] for every pair not in the signal transition table.
 pub fn next(state: &SlotState, event: &SlotEvent) -> Result<SlotState, TransitionError> {
     match (state, event) {
         (SlotState::Absent, SlotEvent::Deliver { value }) => Ok(SlotState::Held {

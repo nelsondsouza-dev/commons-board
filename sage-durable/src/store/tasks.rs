@@ -16,8 +16,7 @@ use std::num::NonZeroU32;
 
 /// Steps one task may take before it fails with `step_limit`.
 ///
-/// Provisional: a judgement, not a measurement (ADR-0038, Bounds). Remove when managers run real
-/// workers (ADR-0035 step 3): replace it with a measured multiple of the longest real task.
+/// Default task lease duration; replace with a measured multiple of real task durations.
 pub const MAX_TASK_STEPS: i64 = 1_000;
 
 /// Who owns a new task.
@@ -228,7 +227,7 @@ fn settle_after_commit(
     }
 }
 
-/// Applies `event` to a task with every consequence ADR-0038 names, and returns where the task
+/// Applies `event` to a task with every transition consequence, and returns where the task
 /// settled: owned work aborted first, the step limit, effect intents, slots, and wakes.
 ///
 /// Every refusal (see [`crate::error::Refusal`]) is raised before the first write, because
@@ -428,7 +427,7 @@ impl Store {
     }
 
     /// Every task of a project that has not ended, in creation order, with its state. The list
-    /// is as long as the project's live work, which its manager admits (ADR-0040).
+    /// is as long as the project's live work, which its manager admits.
     ///
     /// # Errors
     /// Only storage errors.

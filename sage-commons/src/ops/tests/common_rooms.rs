@@ -1,4 +1,4 @@
-//! Common rooms (ADR-0045 increment 4, `Access.tla`): a channel only the owner or the chief marks
+//! Common rooms (`Access.tla`): a channel only the owner or the chief marks
 //! `common`, which every identity joins with read and post, now and later, per-run workers too. The
 //! cross-project grant rule stays; a common room is the one explicit exception. Real flows.
 

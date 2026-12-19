@@ -87,6 +87,17 @@ impl World {
     }
 
     async fn chief_run(&self) -> Value {
+        struct OrgEnv(Option<std::ffi::OsString>);
+        impl Drop for OrgEnv {
+            fn drop(&mut self) {
+                match self.0.take() {
+                    Some(v) => std::env::set_var("COMMONS_OWNER_GITHUB_ORGS", v),
+                    None => std::env::remove_var("COMMONS_OWNER_GITHUB_ORGS"),
+                }
+            }
+        }
+        let _guard = OrgEnv(std::env::var_os("COMMONS_OWNER_GITHUB_ORGS"));
+        std::env::set_var("COMMONS_OWNER_GITHUB_ORGS", "example-org");
         chief::run(&self.client(), &self.tick())
             .await
             .expect("the tick itself never fails")
@@ -165,14 +176,11 @@ fn git_repo(at: &Path, origin: &str) {
     std::fs::write(at.join("AGENTS.md"), "# Project\n").expect("agents");
 }
 
-/// A repository of Nelson's, a direct child of the projects directory: one the chief's own rules
+/// A repository of the owner, a direct child of the projects directory: one the chief's own rules
 /// approve, and asked in as `name`.
 fn asked(w: &World, name: &str) -> String {
     let repo = w.home.join("Documents").join("projects").join(name);
-    git_repo(
-        &repo,
-        &format!("https://github.com/dsouzadatalabs/{name}.git"),
-    );
+    git_repo(&repo, &format!("https://github.com/example-org/{name}.git"));
     let asked = w.ok(&[
         "request-access",
         "--project",

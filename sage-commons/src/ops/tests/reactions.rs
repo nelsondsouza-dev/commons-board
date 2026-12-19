@@ -1,4 +1,4 @@
-//! Votes and edits (ADR-0045 increment 4): one vote per identity per target, changed or cleared,
+//! Votes and edits: one vote per identity per target, changed or cleared,
 //! attributed and counted in every read; an author's edits within a window with every earlier body
 //! kept. Real flows through `run`, real SQLite.
 

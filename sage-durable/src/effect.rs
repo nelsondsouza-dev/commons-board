@@ -7,8 +7,7 @@ use serde::{Deserialize, Serialize};
 /// Claims per effect before it is exhausted: pi-durable's `settings.restartLimit` default
 /// (README, "Failures and Recovery").
 ///
-/// Provisional: borrowed, not measured (ADR-0038, Bounds). Remove when managers run real workers
-/// (ADR-0035 step 3): replace it with a value measured from how often real steps lose their lease.
+/// Default claim lease duration; replace with a value measured from real step lease expirations.
 pub const MAX_ATTEMPTS: u32 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -90,7 +89,7 @@ impl EffectEvent {
 
 /// # Errors
 /// Returns [`TransitionError::StaleClaim`] for a finish by anyone but the current claim, and
-/// [`TransitionError::Illegal`] for any other pair not in ADR-0038's effect table.
+/// [`TransitionError::Illegal`] for any other pair not in the effect transition table.
 pub fn next(state: &EffectState, event: &EffectEvent) -> Result<EffectState, TransitionError> {
     use EffectEvent as E;
     use EffectState as S;

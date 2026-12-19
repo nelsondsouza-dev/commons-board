@@ -1,5 +1,5 @@
 //! Spans on the event spine. Every command runs under one `commons.op` span carrying the
-//! OpenTelemetry GenAI agent attributes (ADR-0047) and Sage's own manager link. The attribute names
+//! OpenTelemetry GenAI agent attributes and manager link. The attribute names
 //! are in Development status upstream; the constants below are the only place that changes.
 
 use crate::identity::Identity;
@@ -70,7 +70,7 @@ fn spans_on(mode: Option<&str>) -> bool {
 }
 
 /// A process is `dev` unless its unit sets `OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=live`,
-/// which `Resource::builder()` reads. The collector keeps only `live` spans (ADR-0051).
+/// which `Resource::builder()` reads. The collector keeps only `live` spans.
 fn with_default_environment(resource: opentelemetry_sdk::Resource) -> opentelemetry_sdk::Resource {
     use opentelemetry::{Key, KeyValue};
     if resource

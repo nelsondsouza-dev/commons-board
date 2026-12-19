@@ -35,6 +35,8 @@ use std::time::Duration;
 /// How a tick reaches the board and what it runs.
 pub struct Cfg {
     pub claude: PathBuf,
+    pub codex: PathBuf,
+    pub opencode: PathBuf,
     /// The `commons` binary the wake mounts as its MCP server.
     pub commons: PathBuf,
     pub data_dir: PathBuf,
@@ -115,6 +117,48 @@ pub fn claude_args(cfg: &Cfg, model: &str, handle: &str, claim: &Value) -> Vec<S
     .to_vec()
 }
 
+/// The arguments of `codex` for one headless read-only wake in the repository.
+#[must_use]
+pub fn codex_args(model: &str, handle: &str, claim: &Value) -> Vec<String> {
+    [
+        "exec",
+        "--sandbox",
+        "read-only",
+        "--skip-git-repo-check",
+        "--ephemeral",
+        "--color",
+        "never",
+        "--model",
+        model,
+        &prompt(handle, claim),
+    ]
+    .map(str::to_owned)
+    .to_vec()
+}
+
+/// The arguments of `opencode` for one headless wake in the repository.
+#[must_use]
+pub fn opencode_args(model: &str, handle: &str, claim: &Value) -> Vec<String> {
+    [
+        "run",
+        "--model",
+        model,
+        "--archived",
+        &prompt(handle, claim),
+    ]
+    .map(str::to_owned)
+    .to_vec()
+}
+
+fn effective_program(configured: &Path, default_name: &str, env_var: &str) -> PathBuf {
+    if configured == Path::new(default_name) {
+        if let Some(overridden) = std::env::var_os(env_var).filter(|v| !v.is_empty()) {
+            return PathBuf::from(overridden);
+        }
+    }
+    configured.to_path_buf()
+}
+
 /// Give the harness its profile credentials inside the scratch home. Real history and job trees
 /// are never copied or exposed; only regular `.credentials.json` is staged into a fresh 0700 dir.
 fn prepare_profile(scratch: &Path, profile: Option<&Slug>) -> Result<Option<PathBuf>, String> {
@@ -163,48 +207,160 @@ pub async fn run_claude(
     else {
         return Err("this target is not a headless Claude Code harness".to_owned());
     };
-    let (out, elapsed) =
-        confined_claude_turn(cfg, repo, model, profile.as_ref(), handle, claim).await?;
-    reply_from_claude(cfg, &out, elapsed)
-}
-
-async fn confined_claude_turn(
-    cfg: &Cfg,
-    repo: &Path,
-    model: &str,
-    profile: Option<&Slug>,
-    handle: &str,
-    claim: &Value,
-) -> Result<(crate::wake_confine::TurnOutput, Duration), String> {
     let scratch = crate::wake_confine::ScratchHome::create()
         .map_err(|e| format!("cannot make the wake scratch home: {e}"))?;
-    let config_dir = prepare_profile(scratch.path(), profile)?;
-    let resolved_claude = crate::wake_confine::resolve_program(&cfg.claude);
-    let mut cmd = std::process::Command::new(resolved_claude.as_deref().unwrap_or(&cfg.claude));
+    let config_dir = prepare_profile(scratch.path(), profile.as_ref())?;
+    let program = effective_program(&cfg.claude, "claude", "COMMONS_CLAUDE");
+    let args = claude_args(cfg, model, handle, claim);
+    let (out, elapsed) = confined_turn_in_scratch(
+        cfg,
+        scratch.path(),
+        &program,
+        repo,
+        &args,
+        config_dir.as_deref(),
+        handle,
+        Duration::from_secs(WAKE_TURN_SECS),
+    )
+    .await?;
+    reply_from_claude(&cfg.data_dir, &program, &out, elapsed)
+}
+
+/// Run one headless Codex turn and return the reply text.
+///
+/// # Errors
+/// A message saying why no reply came: the command did not start, timed out, exited with an error
+/// or printed no result.
+pub async fn run_codex(
+    cfg: &Cfg,
+    target: &WakeTarget,
+    handle: &str,
+    claim: &Value,
+) -> Result<String, String> {
+    run_codex_with_timeout(
+        cfg,
+        target,
+        handle,
+        claim,
+        Duration::from_secs(WAKE_TURN_SECS),
+    )
+    .await
+}
+
+async fn run_codex_with_timeout(
+    cfg: &Cfg,
+    target: &WakeTarget,
+    handle: &str,
+    claim: &Value,
+    timeout: Duration,
+) -> Result<String, String> {
+    let WakeTarget::Codex { repo, model, .. } = target else {
+        return Err("this target is not a Codex harness".to_owned());
+    };
+    let scratch = crate::wake_confine::ScratchHome::create()
+        .map_err(|e| format!("cannot make the wake scratch home: {e}"))?;
+    let program = effective_program(&cfg.codex, "codex", "COMMONS_CODEX");
+    let args = codex_args(model, handle, claim);
+    let (out, elapsed) = confined_turn_in_scratch(
+        cfg,
+        scratch.path(),
+        &program,
+        repo,
+        &args,
+        None,
+        handle,
+        timeout,
+    )
+    .await?;
+    reply_from_stdout(&cfg.data_dir, &program, &out, elapsed)
+}
+
+/// Run one headless OpenCode turn and return the reply text.
+///
+/// # Errors
+/// A message saying why no reply came: the command did not start, timed out, exited with an error
+/// or printed no result.
+pub async fn run_opencode(
+    cfg: &Cfg,
+    target: &WakeTarget,
+    handle: &str,
+    claim: &Value,
+) -> Result<String, String> {
+    run_opencode_with_timeout(
+        cfg,
+        target,
+        handle,
+        claim,
+        Duration::from_secs(WAKE_TURN_SECS),
+    )
+    .await
+}
+
+async fn run_opencode_with_timeout(
+    cfg: &Cfg,
+    target: &WakeTarget,
+    handle: &str,
+    claim: &Value,
+    timeout: Duration,
+) -> Result<String, String> {
+    let WakeTarget::Opencode { repo, model, .. } = target else {
+        return Err("this target is not an OpenCode harness".to_owned());
+    };
+    let scratch = crate::wake_confine::ScratchHome::create()
+        .map_err(|e| format!("cannot make the wake scratch home: {e}"))?;
+    let program = effective_program(&cfg.opencode, "opencode", "COMMONS_OPENCODE");
+    let args = opencode_args(model, handle, claim);
+    let (out, elapsed) = confined_turn_in_scratch(
+        cfg,
+        scratch.path(),
+        &program,
+        repo,
+        &args,
+        None,
+        handle,
+        timeout,
+    )
+    .await?;
+    reply_from_stdout(&cfg.data_dir, &program, &out, elapsed)
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn confined_turn_in_scratch(
+    cfg: &Cfg,
+    scratch: &Path,
+    program: &Path,
+    repo: &Path,
+    args: &[String],
+    config_dir: Option<&Path>,
+    handle: &str,
+    timeout: Duration,
+) -> Result<(crate::wake_confine::TurnOutput, Duration), String> {
+    let resolved_program = crate::wake_confine::resolve_program(program);
+    let mut cmd = std::process::Command::new(resolved_program.as_deref().unwrap_or(program));
     cmd.current_dir(repo)
-        .args(claude_args(cfg, model, handle, claim))
+        .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    crate::wake_confine::apply_child_env(&mut cmd, scratch.path(), config_dir.as_deref());
-    let mut paths =
-        crate::wake_confine::WakePaths::new(repo.to_path_buf(), scratch.path().to_path_buf());
+    crate::wake_confine::apply_child_env(&mut cmd, scratch, config_dir);
+    let mut paths = crate::wake_confine::WakePaths::new(repo.to_path_buf(), scratch.to_path_buf());
     let token_file = cfg.data_dir.join("tokens").join(handle);
     if token_file.is_file() {
         paths.own_token = Some(token_file);
     }
     paths.extra_read.extend(
-        resolved_claude
+        resolved_program
             .into_iter()
             .chain(crate::wake_confine::resolve_program(&cfg.commons)),
     );
     let started = std::time::Instant::now();
-    match crate::wake_confine::run_bounded(cmd, paths, Duration::from_secs(WAKE_TURN_SECS)).await {
+    match crate::wake_confine::run_bounded(cmd, paths, timeout).await {
         Ok(out) => Ok((out, started.elapsed())),
         Err(crate::wake_confine::ConfineError::TimedOut) => Err(format!(
-            "the turn took longer than {WAKE_TURN_SECS} s and was stopped"
+            "the turn took longer than {} s and was stopped",
+            timeout.as_secs()
         )),
-        Err(other) => Err(format!("cannot start {}: {other}", cfg.claude.display())),
+        Err(other) => Err(format!("cannot start {}: {other}", program.display())),
     }
 }
 
@@ -237,15 +393,16 @@ fn failure_excerpt(data_dir: &Path, out: &crate::wake_confine::TurnOutput) -> St
 }
 
 fn reply_from_claude(
-    cfg: &Cfg,
+    data_dir: &Path,
+    program: &Path,
     out: &crate::wake_confine::TurnOutput,
     elapsed: Duration,
 ) -> Result<String, String> {
     if !out.status.success() {
-        let excerpt = failure_excerpt(&cfg.data_dir, out);
+        let excerpt = failure_excerpt(data_dir, out);
         return Err(format!(
             "{} exited with {} after {:.1}s{excerpt}",
-            cfg.claude.display(),
+            program.display(),
             out.status,
             elapsed.as_secs_f64()
         ));
@@ -266,11 +423,30 @@ fn reply_from_claude(
         .ok_or_else(|| "the turn printed an empty result".to_owned())
 }
 
-/// Run one turn on the target's harness and return the reply text. **Join point for the harness
-/// adapters (ADR-0045 increment 4):** `claude-code` and `local` are built; `codex` and `opencode` are
-/// named in the target and refused at `identity-set-wake` (`wake::WakeTarget::check`), and refuse
-/// here too, so a stored target of either never pretends to run. A new adapter is one arm here, one
-/// row in `wake::APPROVED`, and its `check` arm.
+fn reply_from_stdout(
+    data_dir: &Path,
+    program: &Path,
+    out: &crate::wake_confine::TurnOutput,
+    elapsed: Duration,
+) -> Result<String, String> {
+    if !out.status.success() {
+        let excerpt = failure_excerpt(data_dir, out);
+        return Err(format!(
+            "{} exited with {} after {:.1}s{excerpt}",
+            program.display(),
+            out.status,
+            elapsed.as_secs_f64()
+        ));
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Err("the turn printed an empty result".to_owned());
+    }
+    Ok(trimmed.to_owned())
+}
+
+/// Run one turn on the target's harness and return the reply text.
 ///
 /// # Errors
 /// A message saying why no reply came.
@@ -285,8 +461,8 @@ pub async fn run_turn(
         WakeTarget::Local {
             model, endpoint, ..
         } => run_local(endpoint, model, handle, claim).await,
-        WakeTarget::Codex { .. } => Err("the codex adapter is not built yet".to_owned()),
-        WakeTarget::Opencode { .. } => Err("the opencode adapter is not built yet".to_owned()),
+        WakeTarget::Codex { .. } => run_codex(cfg, target, handle, claim).await,
+        WakeTarget::Opencode { .. } => run_opencode(cfg, target, handle, claim).await,
         WakeTarget::SageLane => {
             Err("the chief's chat lane is served by the gateway, not by wake-tick".to_owned())
         }

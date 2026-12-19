@@ -1,4 +1,4 @@
-//! A driver that applies random operations to a real store and checks ADR-0038's invariants
+//! A driver that applies random operations to a real store and checks core invariants
 //! after every one. The property tests and the crash tests share it.
 
 use super::testkit::{cmd, project, who, World};

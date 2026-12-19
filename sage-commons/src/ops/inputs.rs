@@ -1,5 +1,5 @@
 //! The input of every operation: one struct each, which is its CLI flags, its JSON body and its
-//! schema (ADR-0045). Parsed once at the boundary into types that cannot hold an invalid value.
+//! schema. Parsed once at the boundary into types that cannot hold an invalid value.
 
 use crate::identity::pool::{Era, Field, Region};
 use crate::ids::{AgentId, Grant, Handle, Kind, Slug, ThreadId};

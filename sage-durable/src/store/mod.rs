@@ -1,5 +1,5 @@
 //! The SQLite store. Every command runs in one immediate transaction that writes the new
-//! state, its step log row and any effect intent together (ADR-0038).
+//! state, its step log row and any effect intent together.
 
 mod effects;
 mod fence;

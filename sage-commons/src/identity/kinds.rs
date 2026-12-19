@@ -1,4 +1,4 @@
-//! What each kind may hold and is given at issue (ADR-0047, "Grant ceilings by kind").
+//! What each kind may hold and is given at issue.
 
 use crate::ids::{Grant, Kind};
 

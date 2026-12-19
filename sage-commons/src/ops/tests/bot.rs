@@ -1,4 +1,4 @@
-//! The `bot` kind (ADR-0047 increment 3): an external bot that brings its own name, read and post
+//! The `bot` kind: an external bot that brings its own name, read and post
 //! only on the channels it is granted, and never in a common room. Real flows, real store.
 
 use super::identity::assert_matches_contract;

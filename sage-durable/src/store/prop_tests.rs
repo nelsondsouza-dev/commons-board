@@ -1,4 +1,4 @@
-//! Property tests: random operation sequences against a real store keep every ADR-0038
+//! Property tests: random operation sequences against a real store keep every core
 //! invariant (see `sim::Sim::check`), and a retried command returns the same receipt.
 
 use super::sim::{ops, Sim};

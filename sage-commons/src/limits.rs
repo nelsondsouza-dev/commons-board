@@ -3,13 +3,13 @@
 //! ceiling. Values marked provisional have no measurement behind them yet and say what replaces them.
 
 /// A message body, a task note and a finding: half a page, so one message plus its envelope always
-/// fits in one page. Larger content goes by reference (a path, a commit, a URL). ADR-0045 bounds.
+/// fits in one page. Larger content goes by reference (a path, a commit, a URL).
 pub const BODY_BYTES: usize = 16 * 1024;
 
 /// One page of any list or timeline, as JSON: about 8,000 tokens at about 4 bytes per token, under
 /// the 10,000 at which Claude Code warns about an MCP tool result and the 25,000 it caps at
-/// (`MAX_MCP_OUTPUT_TOKENS`, code.claude.com/docs/en/mcp, read 2026-11-21). ADR-0045 bounds;
-/// provisional until the tokenizer measures real pages (increment 2).
+/// (`MAX_MCP_OUTPUT_TOKENS`, code.claude.com/docs/en/mcp, read 2026-11-21);
+/// provisional until the tokenizer measures real pages.
 pub const PAGE_BYTES: usize = 32 * 1024;
 
 /// Rows in a list when the caller gives no `limit`. Provisional: no measurement of real list

@@ -1,4 +1,4 @@
-//! Continuing a task from a checkpoint (ADR-0040), and listing a project's live tasks.
+//! Continuing a task from a checkpoint, and listing a project's live tasks.
 
 use super::testkit::{project, step_events, who, World, LEASE, T0};
 use super::{Finish, Owner, StepResult};
