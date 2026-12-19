@@ -372,7 +372,7 @@ fn the_operation_listing_is_filtered_by_what_the_caller_may_call() {
     );
     assert_eq!(
         counts,
-        (51, 46, 35, 30, 28, 31),
+        (52, 47, 35, 30, 28, 31),
         "owner, chief, manager, reviewer, worker, session of {} operations",
         OPS.len()
     );

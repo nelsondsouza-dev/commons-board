@@ -94,6 +94,7 @@ pub fn samples(w: &World) -> Vec<(&'static str, Value)> {
         ("wake-list", json!({})),
         ("identity-set-wake", json!({"handle": me, "wake": "off"})),
         ("search", json!({"query": "x"})),
+        ("task-sweep", json!({})),
     ]
 }
 
@@ -213,6 +214,7 @@ fn the_cli_subcommands_are_exactly_the_operation_table() {
                 | "wake-tick"
                 | "approve"
                 | "reject"
+                | "watch"
         )
     });
     subs.sort();

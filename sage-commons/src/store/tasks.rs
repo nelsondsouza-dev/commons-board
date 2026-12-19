@@ -377,6 +377,44 @@ pub fn revoke_in_channel(
     Ok(())
 }
 
+/// A claimed task whose lapsed lease was swept back to `ready`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SweptTask {
+    pub thread: ThreadId,
+    pub channel: Slug,
+}
+
+/// Expire every claimed task whose lease has lapsed (`until_ms <= now`), returning it to `ready`
+/// while preserving `last_epoch` and appending the timeline `Expire` event in the same transaction.
+///
+/// # Errors
+/// [`Refusal::Internal`] on a store failure.
+pub fn sweep_lapsed_leases(tx: &Transaction<'_>, now: Millis) -> Result<Vec<SweptTask>, Refusal> {
+    let mut stmt = tx.prepare_cached(&format!(
+        "SELECT {COLS} FROM threads WHERE status = 'claimed' AND until_ms <= ?1 ORDER BY id"
+    ))?;
+    let lapsed = stmt
+        .query_map([now.0], thread)?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut swept = Vec::with_capacity(lapsed.len());
+    for row in lapsed {
+        let Some(TaskState::Claimed(claim)) = row.task else {
+            continue;
+        };
+        let annot = Annot {
+            by: claim.holder,
+            note: None,
+            mentions: &[],
+        };
+        apply(tx, row.id, &TaskEvent::Expire, now, &annot)?;
+        swept.push(SweptTask {
+            thread: row.id,
+            channel: row.channel,
+        });
+    }
+    Ok(swept)
+}
+
 /// Tasks in a channel that are claimed or in review: they block an archive.
 ///
 /// # Errors

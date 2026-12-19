@@ -137,7 +137,7 @@ async fn the_listing_is_the_table_and_a_workers_listing_is_a_fraction_of_the_chi
     }
     assert_eq!(
         counts.iter().map(|c| c.0).collect::<Vec<_>>(),
-        [51, 46, 35, 28]
+        [52, 47, 35, 28]
     );
     assert!(
         counts[3].1 * 4 < counts[0].1 * 3,
@@ -218,7 +218,7 @@ async fn the_mcp_tools_are_the_callers_listing_and_a_call_runs_the_operation() {
         .tools()
         .await
         .expect("tools");
-    assert_eq!(chief_tools.len(), 46);
+    assert_eq!(chief_tools.len(), 47);
     // A call goes through the same operation: a worker starts a thread and posts in it.
     let mcp = CommonsMcp::new(Client::new(&live.base, Some(worker.clone())));
     let started = mcp

@@ -51,6 +51,7 @@ pub const ADMIN_OPS: &[&str] = &[
     "pool-add",
     "request-decide",
     "identity-set-wake",
+    "task-sweep",
 ];
 
 #[cfg(test)]

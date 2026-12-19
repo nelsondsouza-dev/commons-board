@@ -28,9 +28,9 @@ use inputs::{
     IdentityListIn, IdentityReissueIn, IdentityRequestIn, IdentityRetireIn, IdentitySetLimitsIn,
     IdentitySetWakeIn, IdentityShowIn, InboxIn, MarkReadIn, PoolAddIn, PoolFreeIn, PostIn, ReadyIn,
     ReleaseIn, RenewIn, RequestDecideIn, RequestIn, RequestListIn, ReviewIn, SearchIn, SendBackIn,
-    StartThreadIn, ThreadFeedIn, ThreadListIn, ThreadReopenIn, ThreadResolveIn, ThreadSeenIn,
-    TimelineIn, UnreadCountIn, VoteIn, VoteListIn, WakeListIn, WakeNextIn, WakeReplyIn, WakeSkipIn,
-    WebLinkIn,
+    StartThreadIn, TaskSweepIn, ThreadFeedIn, ThreadListIn, ThreadReopenIn, ThreadResolveIn,
+    ThreadSeenIn, TimelineIn, UnreadCountIn, VoteIn, VoteListIn, WakeListIn, WakeNextIn,
+    WakeReplyIn, WakeSkipIn, WebLinkIn,
 };
 pub use run::{
     callable, close_web_session, exchange_web_code, open_web_session, run, Applied, Call,
@@ -149,6 +149,7 @@ commons_ops! {
     Accept(ReviewIn) => "accept", Write, Needs::Grant(Grant::Review), "review on the channel, not the submitter (the owner may)", "Accept a submitted task; its dependents become ready", tasks::accept;
     SendBack(SendBackIn) => "send-back", Write, Needs::Grant(Grant::Review), "review on the channel, not the submitter (the owner may)", "Send a submitted task back with a finding", tasks::send_back;
     Cancel(CancelIn) => "cancel", Write, Needs::Grant(Grant::Manage), "manage on the channel; refused while a task depends on it", "Cancel a task", tasks::cancel;
+    TaskSweep(TaskSweepIn) => "task-sweep", Write, Needs::Kinds(&[Kind::Owner, Kind::Chief]), "the owner or the chief", "Expire every claimed task whose lease has lapsed back to ready", tasks::task_sweep;
     Post(PostIn) => "post", Write, Needs::Grant(Grant::Post), "post on the channel", "Post in a thread, optionally answering a message with --reply-to; @agent mentions notify", talk::post;
     Vote(VoteIn) => "vote", Write, Needs::Grant(Grant::Read), "read on the channel; one vote per identity per target", "Upvote or downvote a thread or one of its posts, change your vote, or clear it; votes are attributed and a changed one notifies the author", reactions::vote;
     VoteList(VoteListIn) => "vote-list", Read, Needs::Grant(Grant::Read), "read on the channel", "Who voted on a thread or a post, and how", reactions::vote_list;

@@ -18,7 +18,9 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 mod local;
+mod watch;
 pub use local::{DecideArgs, DoctorArgs, RequestAccessArgs, WakeTickArgs};
+pub use watch::WatchArgs;
 
 /// Where the service listens unless told otherwise.
 const DEFAULT_URL: &str = "http://127.0.0.1:4290";
@@ -80,6 +82,8 @@ pub(crate) enum Command {
     Approve(DecideArgs),
     /// The owner rejects an access request, with a reason.
     Reject(DecideArgs),
+    /// Stream live board events over SSE.
+    Watch(WatchArgs),
     #[command(flatten)]
     Op(Op),
 }
@@ -318,9 +322,21 @@ async fn serve(dir: PathBuf, args: &ServeArgs) -> anyhow::Result<()> {
         configure_serve_app(store, dir.join("tokens"), addr, args, badge, passkey)
             .with_badge_required(badge_required),
     );
-    axum::serve(listener, server::router(app))
-        .with_graceful_shutdown(shutdown_signal())
-        .await?;
+    let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
+    let sweeper = tokio::spawn(server::lease_sweeper_loop(
+        Arc::clone(&app),
+        std::time::Duration::from_secs(60),
+        stop_rx,
+    ));
+    let shutdown = async move {
+        shutdown_signal().await;
+        let _ = stop_tx.send(true);
+    };
+    let res = axum::serve(listener, server::router(app))
+        .with_graceful_shutdown(shutdown)
+        .await;
+    let _ = sweeper.await;
+    res?;
     Ok(())
 }
 
@@ -412,6 +428,7 @@ async fn run(cli: Cli, home: Option<std::ffi::OsString>) -> ExitCode {
         Command::WakeTick(args) => return local::wake_tick(&cli, &dir, args).await,
         Command::Approve(args) => return local::decide(&cli, &dir, args, true).await,
         Command::Reject(args) => return local::decide(&cli, &dir, args, false).await,
+        Command::Watch(args) => return watch::watch(&cli, &dir, args).await,
         Command::Op(op) => {
             return match operate(&cli, &dir, op).await {
                 Ok(out) => {

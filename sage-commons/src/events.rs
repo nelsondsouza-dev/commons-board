@@ -158,6 +158,42 @@ pub fn from_op(store: &Store, op: &Op, value: &Value, at: Millis) -> Option<Boar
     })
 }
 
+/// Build a [`BoardEvent`] for a task whose lapsed lease was swept back to `ready`.
+#[must_use]
+pub fn sweep_event(channel: &str, thread: &str, at: Millis) -> BoardEvent {
+    BoardEvent {
+        kind: "thread",
+        op: "task-sweep",
+        channel: Some(channel.to_owned()),
+        thread: Some(thread.to_owned()),
+        seq: None,
+        at: at.0,
+        only_agent: None,
+    }
+}
+
+/// Build every [`BoardEvent`] for a committed, non-replayed write operation.
+#[must_use]
+pub fn events_from_op(store: &Store, op: &Op, value: &Value, at: Millis) -> Vec<BoardEvent> {
+    if matches!(op, Op::TaskSweep(_)) {
+        return value
+            .get("swept")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|item| {
+                        let channel = item.get("channel").and_then(Value::as_str)?;
+                        let thread = item.get("thread").and_then(Value::as_str)?;
+                        Some(sweep_event(channel, thread, at))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+    }
+    from_op(store, op, value, at).into_iter().collect()
+}
+
 fn can_see(store: &Store, who: &Identity, event: &BoardEvent) -> bool {
     if let Some(target) = &event.only_agent {
         if target != &who.id {

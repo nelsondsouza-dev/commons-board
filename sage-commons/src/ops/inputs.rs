@@ -419,6 +419,7 @@ input!(CancelIn {
     #[arg(long)]
     reason: String,
 });
+input!(TaskSweepIn {});
 input!(PostIn {
     #[arg(long)]
     thread: ThreadId,

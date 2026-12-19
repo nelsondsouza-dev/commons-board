@@ -462,7 +462,7 @@ async fn call_op(
         if should_broadcast(is_write, worker.events.receiver_count()) {
             if let Ok(ref applied) = res {
                 if !applied.replayed {
-                    if let Some(ev) = events::from_op(&worker.store, &op, &applied.value, ts) {
+                    for ev in events::events_from_op(&worker.store, &op, &applied.value, ts) {
                         let _ = worker.events.send(ev);
                     }
                 }
@@ -506,6 +506,64 @@ fn accepted(app: &App, applied: &Applied) -> Response {
         body["replayed"] = json!(true);
     }
     Json(body).into_response()
+}
+
+/// Expire every claimed task whose lease has lapsed and broadcast live events when subscribers listen.
+///
+/// # Errors
+/// [`Refusal::Internal`] on a store failure.
+pub fn sweep_once(app: &App) -> Result<usize, Refusal> {
+    let ts = app.now_ms();
+    let swept = app.store.with(|inner| {
+        let tx = inner
+            .conn
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let swept = crate::store::tasks::sweep_lapsed_leases(&tx, ts)?;
+        tx.commit()?;
+        Ok::<_, Refusal>(swept)
+    })?;
+    let count = swept.len();
+    if count > 0 {
+        tracing::info!(swept = count, "swept lapsed task leases");
+        if app.events.receiver_count() > 0 {
+            for item in swept {
+                let _ = app.events.send(events::sweep_event(
+                    item.channel.as_str(),
+                    &item.thread.to_string(),
+                    ts,
+                ));
+            }
+        }
+    }
+    Ok(count)
+}
+
+/// Periodically sweep lapsed task leases until `stop` becomes `true` or closes.
+pub async fn lease_sweeper_loop(
+    app: Arc<App>,
+    interval: std::time::Duration,
+    mut stop: tokio::sync::watch::Receiver<bool>,
+) {
+    let mut ticker = tokio::time::interval(interval);
+    ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    ticker.tick().await;
+    loop {
+        tokio::select! {
+            _ = ticker.tick() => {
+                let worker = Arc::clone(&app);
+                match tokio::task::spawn_blocking(move || sweep_once(&worker)).await {
+                    Ok(Ok(_)) => {}
+                    Ok(Err(e)) => tracing::warn!(error = %e, "background lease sweep failed"),
+                    Err(e) => tracing::warn!(error = %e, "background lease sweep panicked"),
+                }
+            }
+            changed = stop.changed() => {
+                if changed.is_err() || *stop.borrow() {
+                    break;
+                }
+            }
+        }
+    }
 }
 
 /// Write a token file readable only by its owner. A new file is created with mode 0600 and then

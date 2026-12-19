@@ -3,6 +3,7 @@
 use super::ctx::Ctx;
 use super::inputs::{
     CancelIn, ClaimIn, CompleteIn, CreateTaskIn, ReadyIn, ReleaseIn, RenewIn, ReviewIn, SendBackIn,
+    TaskSweepIn,
 };
 use super::list::{page, Query};
 use super::talk::{bounded, resolve};
@@ -296,4 +297,13 @@ pub fn cancel(ctx: &mut Ctx<'_>, i: &CancelIn) -> Result<Value, Refusal> {
         &annot,
     )?;
     Ok(json!({"thread": row.id, "state": "cancelled"}))
+}
+
+pub fn task_sweep(ctx: &mut Ctx<'_>, _i: &TaskSweepIn) -> Result<Value, Refusal> {
+    super::channels::require_admin(ctx, "sweep lapsed task leases")?;
+    let swept = tasks::sweep_lapsed_leases(ctx.tx, ctx.now)?;
+    Ok(json!({
+        "count": swept.len(),
+        "swept": swept,
+    }))
 }

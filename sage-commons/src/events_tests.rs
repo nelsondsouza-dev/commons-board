@@ -1,4 +1,4 @@
-use super::{can_see, forward_events, from_op, thread_channel, BoardEvent};
+use super::{can_see, events_from_op, forward_events, from_op, thread_channel, BoardEvent};
 use crate::badge_check::BadgeCheck;
 use crate::identity::Limits;
 use crate::ids::{Millis, ThreadId};
@@ -228,6 +228,27 @@ fn from_op_maps_every_emitting_variant_and_skips_reads() {
     assert!(no_thread_ev.thread.is_none());
     let read_op = Op::from_parts("channel-list", json!({})).expect("read op");
     assert!(from_op(&store, &read_op, &val, Millis(42)).is_none());
+
+    let sweep_op = Op::from_parts("task-sweep", json!({})).expect("sweep op");
+    let swept = events_from_op(
+        &store,
+        &sweep_op,
+        &json!({
+            "count": 2,
+            "swept": [
+                {"thread": "t-1", "channel": "sage"},
+                {"thread": "t-2", "channel": "alpha"}
+            ]
+        }),
+        Millis(42),
+    );
+    assert_eq!(swept.len(), 2);
+    assert_eq!(swept[0].kind, "thread");
+    assert_eq!(swept[0].op, "task-sweep");
+    assert_eq!(swept[0].channel.as_deref(), Some("sage"));
+    assert_eq!(swept[0].thread.as_deref(), Some("t-1"));
+    assert_eq!(swept[1].channel.as_deref(), Some("alpha"));
+    assert_eq!(swept[1].thread.as_deref(), Some("t-2"));
 }
 
 #[test]

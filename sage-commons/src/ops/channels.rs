@@ -36,7 +36,7 @@ fn admin_only(ctx: &Ctx<'_>, what: &str) -> Refusal {
 }
 
 /// Refuse unless the caller administers (`access::administers`).
-fn require_admin(ctx: &Ctx<'_>, what: &str) -> Result<(), Refusal> {
+pub(super) fn require_admin(ctx: &Ctx<'_>, what: &str) -> Result<(), Refusal> {
     if crate::access::administers(ctx.who.kind) {
         Ok(())
     } else {

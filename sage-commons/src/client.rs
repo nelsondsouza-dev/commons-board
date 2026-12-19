@@ -9,6 +9,10 @@ use std::ffi::OsStr;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+#[path = "client_sse.rs"]
+mod sse;
+pub use sse::{EventStream, SseEvent};
+
 /// A refusal as the server sent it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Refused {
@@ -338,10 +342,8 @@ impl Client {
         self
     }
 
-    /// Send a request once with this client's selected credential and return the reply body, or the
-    /// refusal in it. Never retries with another credential.
-    async fn send(&self, request: reqwest::RequestBuilder) -> Result<Value, ClientError> {
-        let request = match &self.token {
+    fn authorize(&self, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        match &self.token {
             Some(token) => {
                 let kind = self.credential_kind.unwrap_or(CredentialKind::Token);
                 tracing::debug!(credential_kind = kind.as_str(), "sending commons request");
@@ -352,7 +354,13 @@ impl Client {
                 req
             }
             None => request,
-        };
+        }
+    }
+
+    /// Send a request once with this client's selected credential and return the reply body, or the
+    /// refusal in it. Never retries with another credential.
+    async fn send(&self, request: reqwest::RequestBuilder) -> Result<Value, ClientError> {
+        let request = self.authorize(request);
         let response = request.send().await.map_err(|e| self.transport(&e))?;
         let json: Value = response
             .json()
@@ -365,6 +373,38 @@ impl Client {
             )),
             None => Ok(json),
         }
+    }
+
+    /// Open the live SSE stream (`GET /api/commons/v1/events`). Never retries on `401`/`403` or
+    /// any refusal.
+    ///
+    /// # Errors
+    /// [`ClientError`] for a refusal, a transport failure or an unreadable reply.
+    pub async fn events(&self) -> Result<EventStream, ClientError> {
+        let url = format!("{}/api/commons/v1/events", self.base);
+        let req = self
+            .authorize(self.http.get(&url))
+            .header(reqwest::header::ACCEPT, "text/event-stream");
+        let response = req.send().await.map_err(|e| self.transport(&e))?;
+        if !response.status().is_success() {
+            let status = response.status();
+            let body = response
+                .text()
+                .await
+                .map_err(|e| ClientError::Reply(e.to_string()))?;
+            if let Ok(json) = serde_json::from_str::<Value>(&body) {
+                if let Some(refused) = json.get("refused") {
+                    return Err(ClientError::Refused(
+                        serde_json::from_value(refused.clone())
+                            .map_err(|e| ClientError::Reply(e.to_string()))?,
+                    ));
+                }
+            }
+            return Err(ClientError::Reply(format!(
+                "unexpected HTTP {status} from {url}: {body}"
+            )));
+        }
+        Ok(EventStream::new(self.base.clone(), response))
     }
 
     /// The operations this client's identity may call (all of them without a token).

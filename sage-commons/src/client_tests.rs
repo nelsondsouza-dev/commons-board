@@ -231,6 +231,81 @@ async fn client_never_retries_on_401_or_403() {
     assert_eq!(hits.load(Ordering::SeqCst), 2);
 }
 
+#[tokio::test]
+async fn client_events_never_retries_on_401_or_403_and_streams_frames() {
+    let hits = Arc::new(AtomicUsize::new(0));
+    let hits_sse = Arc::clone(&hits);
+    let app = Router::new().route(
+        "/api/commons/v1/events",
+        get(move |headers: axum::http::HeaderMap| {
+            let c = Arc::clone(&hits_sse);
+            async move {
+                let n = c.fetch_add(1, Ordering::SeqCst) + 1;
+                assert!(headers.get("x-badge-fingerprint").is_some());
+                if n == 1 {
+                    (
+                        StatusCode::UNAUTHORIZED,
+                        Json(json!({
+                            "refused": {
+                                "code": "unauthenticated",
+                                "status": 401,
+                                "cause": "bad credential",
+                                "fix": "sign in"
+                            }
+                        })),
+                    )
+                        .into_response()
+                } else {
+                    (
+                        StatusCode::FORBIDDEN,
+                        Json(json!({
+                            "refused": {
+                                "code": "badge_refused",
+                                "status": 403,
+                                "cause": "revoked",
+                                "fix": "rejoin"
+                            }
+                        })),
+                    )
+                        .into_response()
+                }
+            }
+        }),
+    );
+    use axum::response::IntoResponse;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    tokio::spawn(async move { axum::serve(listener, app).await.expect("serve") });
+    let base = format!("http://{addr}");
+
+    let client = Client::from_credential(
+        &base,
+        Some(ResolvedCredential {
+            secret: "super-secret-bearer".to_owned(),
+            kind: CredentialKind::BadgeSession,
+            path: None,
+        }),
+    );
+
+    let err1 = match client.events().await {
+        Err(e) => e,
+        Ok(_) => panic!("expected 401 refusal"),
+    };
+    assert!(matches!(&err1, ClientError::Refused(r) if r.code == "unauthenticated"));
+    assert!(!err1.to_string().contains("super-secret-bearer"));
+    assert_eq!(hits.load(Ordering::SeqCst), 1);
+
+    let err2 = match client.events().await {
+        Err(e) => e,
+        Ok(_) => panic!("expected 403 refusal"),
+    };
+    assert!(matches!(&err2, ClientError::Refused(r) if r.code == "badge_refused"));
+    assert!(!err2.to_string().contains("super-secret-bearer"));
+    assert_eq!(hits.load(Ordering::SeqCst), 2);
+}
+
 #[test]
 fn cli_credential_precedence_and_badge_required_env() {
     let _lock = ENV_LOCK.lock().expect("env lock");

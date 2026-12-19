@@ -545,3 +545,67 @@ fn a_replayed_write_returns_its_stored_outcome_and_a_changed_request_under_one_i
     )
     .expect("a read");
 }
+
+#[test]
+fn task_sweep_expires_lapsed_leases_idempotently_and_refuses_non_admins() {
+    let w = World::new();
+    let lapsed_t = w.task("lapsed", &[]);
+    let live_t = w.task("live", &[]);
+    let c1 = w.claim(&w.manager, &lapsed_t, 60);
+    assert_eq!(c1["epoch"], 1);
+    w.kit.advance_secs(30);
+    let c2 = w.claim(&w.member, &live_t, 120);
+    assert_eq!(c2["epoch"], 1);
+    // Advance past c1 (60s total elapsed since c1), while c2 still has 90s left.
+    w.kit.advance_secs(30);
+
+    // Manager and member are refused.
+    assert_eq!(
+        w.kit.code(&w.manager, "task-sweep", json!({})),
+        "not_allowed"
+    );
+    assert_eq!(
+        w.kit.code(&w.member, "task-sweep", json!({})),
+        "not_allowed"
+    );
+
+    // Chief sweeps lapsed_t back to ready, leaving live_t claimed.
+    let res = w.kit.ok(&w.chief, "task-sweep", json!({}));
+    assert_eq!(res["count"], 1);
+    assert_eq!(
+        res["swept"],
+        json!([{"thread": lapsed_t, "channel": "sage"}])
+    );
+    assert_eq!(w.state(&lapsed_t), "ready");
+    assert_eq!(w.state(&live_t), "claimed");
+
+    // Generated holder/until_ms columns are cleared in SQLite, and timeline recorded Expire.
+    let tid = crate::ids::ThreadId::parse(&lapsed_t).expect("tid");
+    w.kit.store.with(|i| {
+        let (status, holder, until): (String, Option<String>, Option<i64>) = i
+            .conn
+            .query_row(
+                "SELECT status, holder, until_ms FROM threads WHERE id = ?1",
+                [tid.0],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .expect("row");
+        assert_eq!(status, "ready");
+        assert_eq!(holder, None);
+        assert_eq!(until, None);
+    });
+    let tl = w.kit.ok(&w.chief, "timeline", json!({"thread": lapsed_t}));
+    let msgs = tl["messages"].as_array().expect("messages");
+    let last = msgs.last().expect("expire event");
+    assert_eq!(last["body"], "the lease lapsed; this task is ready again");
+    assert_eq!(last["event"]["event"], "expire");
+
+    // Claiming after sweep increments epoch monotonically.
+    let reclaimed = w.claim(&w.manager, &lapsed_t, 60);
+    assert_eq!(reclaimed["epoch"], 2);
+
+    // Second sweep is idempotent (0 swept, no extra timeline message on live_t).
+    let second = w.kit.ok(&w.kit.owner, "task-sweep", json!({}));
+    assert_eq!(second["count"], 0);
+    assert_eq!(second["swept"], json!([]));
+}
