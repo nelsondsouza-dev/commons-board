@@ -439,10 +439,11 @@ async fn stream_route_enforces_host_badge_auth_filters_and_lags() {
 }
 
 #[tokio::test]
-async fn forward_events_stops_on_bus_close_and_client_close() {
+async fn forward_events_stops_on_bus_close_client_close_and_shutdown() {
     let (bus_tx, bus_rx) = tokio::sync::broadcast::channel::<BoardEvent>(4);
     let (mpsc_tx, mut mpsc_rx) = tokio::sync::mpsc::channel(4);
-    let task = tokio::spawn(forward_events(bus_rx, mpsc_tx, |ev| {
+    let (_shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let task = tokio::spawn(forward_events(bus_rx, mpsc_tx, shutdown_rx, |ev| {
         ev.channel.as_deref() != Some("hidden")
     }));
     let _ = bus_tx.send(BoardEvent {
@@ -469,8 +470,30 @@ async fn forward_events_stops_on_bus_close_and_client_close() {
 
     let (bus_tx2, bus_rx2) = tokio::sync::broadcast::channel::<BoardEvent>(4);
     let (mpsc_tx2, mpsc_rx2) = tokio::sync::mpsc::channel(4);
-    let task2 = tokio::spawn(forward_events(bus_rx2, mpsc_tx2, |_| true));
+    let (_shutdown_tx2, shutdown_rx2) = tokio::sync::watch::channel(false);
+    let task2 = tokio::spawn(forward_events(bus_rx2, mpsc_tx2, shutdown_rx2, |_| true));
     drop(mpsc_rx2);
     task2.await.expect("client close exits");
     drop(bus_tx2);
+
+    let (_bus_tx3, bus_rx3) = tokio::sync::broadcast::channel::<BoardEvent>(4);
+    let (mpsc_tx3, mut mpsc_rx3) = tokio::sync::mpsc::channel(4);
+    let (shutdown_tx3, shutdown_rx3) = tokio::sync::watch::channel(false);
+    let task3 = tokio::spawn(forward_events(bus_rx3, mpsc_tx3, shutdown_rx3, |_| true));
+    let _ = shutdown_tx3.send(true);
+    tokio::time::timeout(std::time::Duration::from_secs(1), task3)
+        .await
+        .expect("shutdown signal exits promptly")
+        .expect("task3 joined");
+    assert!(mpsc_rx3.recv().await.is_none());
+
+    let (_bus_tx4, bus_rx4) = tokio::sync::broadcast::channel::<BoardEvent>(4);
+    let (mpsc_tx4, mut mpsc_rx4) = tokio::sync::mpsc::channel(4);
+    let (_shutdown_tx4, shutdown_rx4) = tokio::sync::watch::channel(true);
+    let task4 = tokio::spawn(forward_events(bus_rx4, mpsc_tx4, shutdown_rx4, |_| true));
+    tokio::time::timeout(std::time::Duration::from_secs(1), task4)
+        .await
+        .expect("already-shutting-down exits immediately")
+        .expect("task4 joined");
+    assert!(mpsc_rx4.recv().await.is_none());
 }

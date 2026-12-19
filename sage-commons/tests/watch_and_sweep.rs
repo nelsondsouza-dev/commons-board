@@ -35,6 +35,23 @@ impl ChildGuard {
         let mut child = self.0.take().expect("child present");
         child.wait().expect("wait child")
     }
+
+    fn wait_within(mut self, timeout: Duration) -> (std::process::ExitStatus, Duration) {
+        let started = std::time::Instant::now();
+        loop {
+            let child = self.0.as_mut().expect("child present");
+            if let Some(status) = child.try_wait().expect("try_wait child") {
+                let elapsed = started.elapsed();
+                self.0 = None;
+                return (status, elapsed);
+            }
+            assert!(
+                started.elapsed() < timeout,
+                "process did not exit within {timeout:?}"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
 }
 
 impl Drop for ChildGuard {
@@ -585,4 +602,73 @@ async fn task_sweep_and_background_sweeper_broadcast_sse_events_and_cancel_clean
         .expect("sweeper task joined");
 
     srv.abort();
+}
+
+#[test]
+fn commons_serve_exits_promptly_on_sigterm_with_active_watch_sse_stream() {
+    let (_root, home, data, url, server) = start_live_server();
+
+    let mut watch_guard = ChildGuard::new(
+        common::commons_cmd(BIN)
+            .args(["--as", "sage", "watch", "--json", "--channel", "sage"])
+            .current_dir(&home)
+            .env("HOME", &home)
+            .env("COMMONS_URL", &url)
+            .env("COMMONS_HOME", &data)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn watch"),
+    );
+
+    let stderr = watch_guard
+        .0
+        .as_mut()
+        .expect("watch child")
+        .stderr
+        .take()
+        .expect("stderr");
+    let (ready_tx, ready_rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            if line.contains("watching events") {
+                let _ = ready_tx.send(());
+                break;
+            }
+        }
+    });
+    ready_rx
+        .recv_timeout(Duration::from_secs(10))
+        .expect("watch ready on stderr");
+
+    let serve_pid = server.0.as_ref().expect("serve child").id().to_string();
+    let kill_status = Command::new("kill")
+        .args(["-TERM", &serve_pid])
+        .status()
+        .expect("send SIGTERM to commons serve");
+    assert!(kill_status.success());
+
+    let (serve_status, serve_elapsed) = server.wait_within(Duration::from_secs(2));
+    eprintln!(
+        "commons serve exited with {:?} in {:.1}ms",
+        serve_status.code(),
+        serve_elapsed.as_secs_f64() * 1000.0
+    );
+    assert_eq!(
+        serve_status.code(),
+        Some(0),
+        "commons serve exits 0 on SIGTERM (took {serve_elapsed:?})"
+    );
+
+    let (watch_status, watch_elapsed) = watch_guard.wait_within(Duration::from_secs(2));
+    eprintln!(
+        "commons watch exited with {:?} in {:.1}ms",
+        watch_status.code(),
+        watch_elapsed.as_secs_f64() * 1000.0
+    );
+    assert_eq!(
+        watch_status.code(),
+        Some(0),
+        "commons watch exits 0 on SSE EOF (took {watch_elapsed:?})"
+    );
 }

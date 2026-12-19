@@ -320,11 +320,12 @@ async fn serve(dir: PathBuf, args: &ServeArgs) -> anyhow::Result<()> {
     // Stderr, not stdout: stdout carries command output. Printed after the bind, so a process
     // test that starts serve on port 0 reads the port here and never picks one first.
     eprintln!("{}", listening_line(addr));
+    let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
     let app = Arc::new(
         configure_serve_app(store, dir.join("tokens"), addr, args, badge, passkey)
-            .with_badge_required(badge_required),
+            .with_badge_required(badge_required)
+            .with_shutdown(stop_rx.clone()),
     );
-    let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
     let sweeper = tokio::spawn(server::lease_sweeper_loop(
         Arc::clone(&app),
         std::time::Duration::from_secs(60),

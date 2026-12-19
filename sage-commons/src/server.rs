@@ -45,6 +45,10 @@ pub struct App {
     pub passkey_callback_url: Option<String>,
     /// Bounded live event bus for `GET /api/commons/v1/events` SSE subscribers.
     pub events: tokio::sync::broadcast::Sender<BoardEvent>,
+    /// Shutdown signal for long-lived handlers (SSE streams); `true` or closed means stop.
+    pub shutdown: tokio::sync::watch::Receiver<bool>,
+    /// Keeps the default `App::new` watch channel open when no external signal is wired.
+    _shutdown_guard: Option<tokio::sync::watch::Sender<bool>>,
     /// Emit `Secure` on session cookies (explicitly configured or enabled via `--allowed-host`).
     pub secure_cookies: bool,
     pub(crate) clock: Arc<dyn Fn() -> Millis + Send + Sync>,
@@ -53,6 +57,7 @@ pub struct App {
 impl App {
     #[must_use]
     pub fn new(store: Store, token_dir: PathBuf, addr: SocketAddr) -> Self {
+        let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
         Self {
             store,
             token_dir,
@@ -64,9 +69,19 @@ impl App {
             badge_public_url: None,
             passkey_callback_url: None,
             events: events::channel_bus(),
+            shutdown: shutdown_rx,
+            _shutdown_guard: Some(shutdown_tx),
             secure_cookies: false,
             clock: Arc::new(now),
         }
+    }
+
+    /// Wire a shutdown watch channel so long-lived handlers (such as SSE streams) close on stop.
+    #[must_use]
+    pub fn with_shutdown(mut self, shutdown: tokio::sync::watch::Receiver<bool>) -> Self {
+        self.shutdown = shutdown;
+        self._shutdown_guard = None;
+        self
     }
 
     /// Configure the badge office public URL and this server's callback URL for phone passkey sign-in.

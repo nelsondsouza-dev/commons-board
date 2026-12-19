@@ -19,7 +19,7 @@ use std::collections::HashMap;
 use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tokio_stream::wrappers::ReceiverStream;
 
 /// Bounded broadcast capacity (no unbounded channels).
@@ -216,11 +216,20 @@ fn can_see(store: &Store, who: &Identity, event: &BoardEvent) -> bool {
 async fn forward_events(
     mut rx_bus: broadcast::Receiver<BoardEvent>,
     tx: mpsc::Sender<Result<Event, Infallible>>,
+    mut shutdown: watch::Receiver<bool>,
     mut visible: impl FnMut(&BoardEvent) -> bool,
 ) {
+    if *shutdown.borrow() {
+        return;
+    }
     loop {
         tokio::select! {
             () = tx.closed() => break,
+            changed = shutdown.changed() => {
+                if changed.is_err() || *shutdown.borrow() {
+                    break;
+                }
+            }
             msg = rx_bus.recv() => match msg {
                 Ok(ev) => {
                     if !visible(&ev) {
@@ -270,11 +279,14 @@ pub async fn stream(State(app): State<Arc<App>>, headers: HeaderMap) -> Response
     };
     let rx_bus = app.events.subscribe();
     let (tx, rx) = mpsc::channel::<Result<Event, Infallible>>(CLIENT_QUEUE);
-    let _ = tx.try_send(Ok(Event::default().event("ready").data("{}")));
+    let shutdown = app.shutdown.clone();
+    if !*shutdown.borrow() {
+        let _ = tx.try_send(Ok(Event::default().event("ready").data("{}")));
+    }
     let sub_app = Arc::clone(&app);
     const SSE_ACL_TTL: Duration = Duration::from_secs(5);
     let mut read_cache: HashMap<String, (bool, Instant)> = HashMap::new();
-    tokio::spawn(forward_events(rx_bus, tx, move |ev| {
+    tokio::spawn(forward_events(rx_bus, tx, shutdown, move |ev| {
         if let Some(target) = &ev.only_agent {
             if target != &who.id {
                 return false;
