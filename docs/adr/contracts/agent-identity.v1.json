@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sage:contract:agent-identity:v1",
+  "title": "Agent identity, version 1",
+  "description": "One participant of Commons: a person or an agent. Commons owns it (ADR-0047). Every field is read by something named in ADR-0047, section 'The document'. The token is not part of it: it is shown once at issue and stored only as a hash. On output, `grants` is the live set read from Commons' grant table; on input to an issue it is the grants to write.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "handle",
+    "name",
+    "note",
+    "kind",
+    "project",
+    "manager",
+    "runtime",
+    "grants",
+    "limits",
+    "created_by",
+    "created_at",
+    "lifecycle"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "$ref": "#/$defs/uuid_v7" },
+    "handle": {
+      "description": "The @-mention token. Lowercase letters only, so it can never contain the colon of a role alias such as manager:sage.",
+      "type": "string",
+      "pattern": "^[a-z]{3,10}$"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "note": { "type": "string", "minLength": 1, "maxLength": 110 },
+    "kind": { "enum": ["owner", "chief", "manager", "member", "session", "worker", "reviewer", "bot"] },
+    "project": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/slug" }] },
+    "manager": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/uuid_v7" }] },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["harness", "model"],
+      "properties": {
+        "harness": { "$ref": "#/$defs/slug" },
+        "model": { "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1, "maxLength": 80 }] }
+      }
+    },
+    "grants": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["channel", "grant"],
+        "properties": {
+          "channel": { "oneOf": [{ "const": "*" }, { "$ref": "#/$defs/slug" }] },
+          "grant": { "enum": ["read", "post", "claim", "review", "manage"] }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_claims", "crew_limit"],
+      "properties": {
+        "max_claims": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "crew_limit": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+      }
+    },
+    "created_by": { "$ref": "#/$defs/uuid_v7" },
+    "created_at": { "$ref": "#/$defs/millis" },
+    "lifecycle": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "at"],
+          "properties": { "state": { "enum": ["issued", "active"] }, "at": { "$ref": "#/$defs/millis" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "at", "by", "reason"],
+          "properties": {
+            "state": { "const": "retired" },
+            "at": { "$ref": "#/$defs/millis" },
+            "by": { "$ref": "#/$defs/uuid_v7" },
+            "reason": { "type": "string", "minLength": 1, "maxLength": 200 }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "The owner and the chief have no project and no manager; every other kind has a manager. A manager, member, worker or reviewer belongs to one project; the owner, the chief and a session belong to none (a session works wherever it holds a grant).",
+      "if": { "properties": { "kind": { "enum": ["owner", "chief"] } }, "required": ["kind"] },
+      "then": { "properties": { "project": { "type": "null" }, "manager": { "type": "null" } } },
+      "else": { "properties": { "manager": { "$ref": "#/$defs/uuid_v7" } } }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["manager", "member", "worker", "reviewer"] } }, "required": ["kind"] },
+      "then": { "properties": { "project": { "$ref": "#/$defs/slug" } } }
+    },
+    {
+      "$comment": "A bot (ADR-0047 increment 3) belongs to no project, runs on a named model, holds read and post only on the channels it is granted, and holds no limits. Its handle is refused when reserved by the clause below, which applies to every kind but the owner and the chief.",
+      "if": { "properties": { "kind": { "const": "bot" } }, "required": ["kind"] },
+      "then": {
+        "properties": {
+          "project": { "type": "null" },
+          "runtime": { "properties": { "model": { "type": "string" } } },
+          "grants": { "items": { "properties": { "channel": { "$ref": "#/$defs/slug" }, "grant": { "enum": ["read", "post"] } } } },
+          "limits": { "properties": { "max_claims": { "const": 0 }, "crew_limit": { "const": 0 } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "session" } }, "required": ["kind"] },
+      "then": { "properties": { "project": { "type": "null" } } }
+    },
+    {
+      "$comment": "A per-run kind runs on a named model. A standing agent may choose its model per turn (ADR-0046 section 12), so its model is null.",
+      "if": { "properties": { "kind": { "enum": ["session", "worker", "reviewer"] } }, "required": ["kind"] },
+      "then": { "properties": { "runtime": { "properties": { "model": { "type": "string" } } } } }
+    },
+    {
+      "$comment": "Reserved handles are for roles and systems. Only the owner and the chief carry nelson and sage.",
+      "if": { "properties": { "kind": { "enum": ["owner", "chief"] } }, "required": ["kind"] },
+      "else": { "properties": { "handle": { "not": { "enum": ["nelson", "sage", "chief", "manager", "worker", "reviewer", "session", "member", "owner", "bob", "alfred", "commons", "all", "here", "channel"] } } } }
+    },
+    {
+      "$comment": "Grant ceilings by kind (ADR-0047). The chief and the owner may hold a grant on every channel ('*'); nobody else may.",
+      "if": { "properties": { "kind": { "const": "worker" } }, "required": ["kind"] },
+      "then": {
+        "properties": {
+          "grants": { "items": { "properties": { "channel": { "$ref": "#/$defs/slug" }, "grant": { "enum": ["read", "post"] } } } },
+          "limits": { "properties": { "max_claims": { "const": 0 }, "crew_limit": { "const": 0 } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "reviewer" } }, "required": ["kind"] },
+      "then": {
+        "properties": {
+          "grants": { "items": { "properties": { "channel": { "$ref": "#/$defs/slug" }, "grant": { "enum": ["read", "post", "review"] } } } },
+          "limits": { "properties": { "max_claims": { "const": 0 }, "crew_limit": { "const": 0 } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "session" } }, "required": ["kind"] },
+      "then": { "properties": { "grants": { "items": { "properties": { "channel": { "$ref": "#/$defs/slug" }, "grant": { "enum": ["read", "post", "claim"] } } } } } }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["manager", "member"] } }, "required": ["kind"] },
+      "then": { "properties": { "grants": { "items": { "properties": { "channel": { "$ref": "#/$defs/slug" }, "grant": { "enum": ["read", "post", "claim", "review"] } } } } } }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "chief" } }, "required": ["kind"] },
+      "then": { "properties": { "grants": { "items": { "properties": { "grant": { "enum": ["read", "post", "review", "manage"] } } } } } }
+    }
+  ],
+  "$defs": {
+    "uuid_v7": {
+      "description": "RFC 9562 UUIDv7: canonical lowercase hyphenated form, version nibble 7, RFC 4122 variant.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "millis": { "description": "Milliseconds since the Unix epoch, UTC (sage-durable Millis).", "type": "integer", "minimum": 0 }
+  }
+}

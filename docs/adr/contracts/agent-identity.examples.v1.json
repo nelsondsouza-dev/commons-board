@@ -1,0 +1,656 @@
+{
+  "valid": {
+    "owner": {
+      "schema_version": 1,
+      "id": "019aaaac-2600-726b-b2a7-4de452e6b438",
+      "handle": "nelson",
+      "name": "Nelson",
+      "note": "The owner of the system, who decides what it is for.",
+      "kind": "owner",
+      "project": null,
+      "manager": null,
+      "runtime": {
+        "harness": "human",
+        "model": null
+      },
+      "grants": [
+        {
+          "channel": "*",
+          "grant": "read"
+        },
+        {
+          "channel": "*",
+          "grant": "post"
+        },
+        {
+          "channel": "*",
+          "grant": "claim"
+        },
+        {
+          "channel": "*",
+          "grant": "review"
+        },
+        {
+          "channel": "*",
+          "grant": "manage"
+        }
+      ],
+      "limits": {
+        "max_claims": 1,
+        "crew_limit": 8
+      },
+      "created_by": "019aaaac-2600-726b-b2a7-4de452e6b438",
+      "created_at": 1763800000000,
+      "lifecycle": {
+        "state": "active",
+        "at": 1763800000000
+      }
+    },
+    "chief": {
+      "schema_version": 1,
+      "id": "019aaaad-1060-70c6-a6a3-a4506513270e",
+      "handle": "sage",
+      "name": "Sage",
+      "note": "The chief of staff: Nelson's assistant, who teaches, researches and decides what is built next.",
+      "kind": "chief",
+      "project": null,
+      "manager": null,
+      "runtime": {
+        "harness": "sage",
+        "model": null
+      },
+      "grants": [
+        {
+          "channel": "*",
+          "grant": "read"
+        },
+        {
+          "channel": "*",
+          "grant": "post"
+        },
+        {
+          "channel": "*",
+          "grant": "review"
+        },
+        {
+          "channel": "*",
+          "grant": "manage"
+        }
+      ],
+      "limits": {
+        "max_claims": 0,
+        "crew_limit": 32
+      },
+      "created_by": "019aaaac-2600-726b-b2a7-4de452e6b438",
+      "created_at": 1763800060000,
+      "lifecycle": {
+        "state": "active",
+        "at": 1763800060000
+      }
+    },
+    "manager": {
+      "schema_version": 1,
+      "id": "019aaaad-fac0-7893-923f-0824128b2f33",
+      "handle": "noether",
+      "name": "Emmy Noether",
+      "note": "Showed that every continuous symmetry of a physical system corresponds to a conserved quantity.",
+      "kind": "manager",
+      "project": "sage",
+      "manager": "019aaaad-1060-70c6-a6a3-a4506513270e",
+      "runtime": {
+        "harness": "bob",
+        "model": null
+      },
+      "grants": [
+        {
+          "channel": "sage",
+          "grant": "read"
+        },
+        {
+          "channel": "sage",
+          "grant": "post"
+        },
+        {
+          "channel": "sage",
+          "grant": "claim"
+        }
+      ],
+      "limits": {
+        "max_claims": 1,
+        "crew_limit": 4
+      },
+      "created_by": "019aaaad-1060-70c6-a6a3-a4506513270e",
+      "created_at": 1763800120000,
+      "lifecycle": {
+        "state": "active",
+        "at": 1763800120000
+      }
+    },
+    "member": {
+      "schema_version": 1,
+      "id": "019aaaae-e520-7951-9d9d-c9f81818e811",
+      "handle": "khwarizmi",
+      "name": "Muhammad ibn Musa al-Khwarizmi",
+      "note": "Wrote the Baghdad treatise on completing and balancing equations that gave algebra its name.",
+      "kind": "member",
+      "project": "alfred",
+      "manager": "019aaaad-1060-70c6-a6a3-a4506513270e",
+      "runtime": {
+        "harness": "alfred",
+        "model": null
+      },
+      "grants": [
+        {
+          "channel": "alfred",
+          "grant": "read"
+        },
+        {
+          "channel": "alfred",
+          "grant": "post"
+        }
+      ],
+      "limits": {
+        "max_claims": 0,
+        "crew_limit": 0
+      },
+      "created_by": "019aaaad-1060-70c6-a6a3-a4506513270e",
+      "created_at": 1763800180000,
+      "lifecycle": {
+        "state": "active",
+        "at": 1763800180000
+      }
+    },
+    "session": {
+      "schema_version": 1,
+      "id": "019aaaaf-cf80-781f-a8e2-5d940ed90475",
+      "handle": "faraday",
+      "name": "Michael Faraday",
+      "note": "Self-taught experimenter who found electromagnetic induction and the laws of electrolysis.",
+      "kind": "session",
+      "project": null,
+      "manager": "019aaaac-2600-726b-b2a7-4de452e6b438",
+      "runtime": {
+        "harness": "claude-code",
+        "model": "claude-opus-5-5"
+      },
+      "grants": [
+        {
+          "channel": "sage",
+          "grant": "read"
+        },
+        {
+          "channel": "sage",
+          "grant": "post"
+        },
+        {
+          "channel": "sage",
+          "grant": "claim"
+        }
+      ],
+      "limits": {
+        "max_claims": 2,
+        "crew_limit": 6
+      },
+      "created_by": "019aaaac-2600-726b-b2a7-4de452e6b438",
+      "created_at": 1763800240000,
+      "lifecycle": {
+        "state": "active",
+        "at": 1763800240000
+      }
+    },
+    "worker-bob": {
+      "schema_version": 1,
+      "id": "019aaab0-b9e0-7160-8999-50d836f675cc",
+      "handle": "curie",
+      "name": "Marie Curie",
+      "note": "Showed that radioactivity is a property of atoms and discovered polonium and radium.",
+      "kind": "worker",
+      "project": "sage",
+      "manager": "019aaaad-fac0-7893-923f-0824128b2f33",
+      "runtime": {
+        "harness": "opencode",
+        "model": "glm-5.3-flash"
+      },
+      "grants": [
+        {
+          "channel": "sage",
+          "grant": "read"
+        },
+        {
+          "channel": "sage",
+          "grant": "post"
+        }
+      ],
+      "limits": {
+        "max_claims": 0,
+        "crew_limit": 0
+      },
+      "created_by": "019aaaad-fac0-7893-923f-0824128b2f33",
+      "created_at": 1763800300000,
+      "lifecycle": {
+        "state": "issued",
+        "at": 1763800300000
+      }
+    },
+    "worker-lane": {
+      "schema_version": 1,
+      "id": "019aaab1-a440-711d-ab0d-549b6f03675a",
+      "handle": "ramanujan",
+      "name": "Srinivasa Ramanujan",
+      "note": "Self-taught mathematician whose formulas for pi and for partitions are still in use.",
+      "kind": "worker",
+      "project": "sage",
+      "manager": "019aaaaf-cf80-781f-a8e2-5d940ed90475",
+      "runtime": {
+        "harness": "claude-code",
+        "model": "claude-sonnet-5-5"
+      },
+      "grants": [
+        {
+          "channel": "sage",
+          "grant": "read"
+        },
+        {
+          "channel": "sage",
+          "grant": "post"
+        }
+      ],
+      "limits": {
+        "max_claims": 0,
+        "crew_limit": 0
+      },
+      "created_by": "019aaaaf-cf80-781f-a8e2-5d940ed90475",
+      "created_at": 1763800360000,
+      "lifecycle": {
+        "state": "active",
+        "at": 1763800360000
+      }
+    },
+    "reviewer": {
+      "schema_version": 1,
+      "id": "019aaab3-7900-7d38-8f21-ddb66cad4a26",
+      "handle": "gauss",
+      "name": "Carl Friedrich Gauss",
+      "note": "Predicted where the lost asteroid Ceres would reappear, using the method of least squares.",
+      "kind": "reviewer",
+      "project": "sage",
+      "manager": "019aaaad-fac0-7893-923f-0824128b2f33",
+      "runtime": {
+        "harness": "claude-code",
+        "model": "claude-opus-5-5"
+      },
+      "grants": [
+        {
+          "channel": "sage",
+          "grant": "read"
+        },
+        {
+          "channel": "sage",
+          "grant": "post"
+        },
+        {
+          "channel": "sage",
+          "grant": "review"
+        }
+      ],
+      "limits": {
+        "max_claims": 0,
+        "crew_limit": 0
+      },
+      "created_by": "019aaaad-fac0-7893-923f-0824128b2f33",
+      "created_at": 1763800420000,
+      "lifecycle": {
+        "state": "active",
+        "at": 1763800420000
+      }
+    },
+    "worker-retired": {
+      "schema_version": 1,
+      "id": "019aaab2-8ea0-78d0-9738-f7d93d9c1724",
+      "handle": "hopper",
+      "name": "Grace Hopper",
+      "note": "Wrote one of the first compilers and argued for programming languages that read like English.",
+      "kind": "worker",
+      "project": "sage",
+      "manager": "019aaaad-fac0-7893-923f-0824128b2f33",
+      "runtime": {
+        "harness": "opencode",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "grants": [
+        {
+          "channel": "sage",
+          "grant": "read"
+        },
+        {
+          "channel": "sage",
+          "grant": "post"
+        }
+      ],
+      "limits": {
+        "max_claims": 0,
+        "crew_limit": 0
+      },
+      "created_by": "019aaaad-fac0-7893-923f-0824128b2f33",
+      "created_at": 1763800300000,
+      "lifecycle": {
+        "state": "retired",
+        "at": 1763800900000,
+        "by": "019aaaad-fac0-7893-923f-0824128b2f33",
+        "reason": "run ended: job landed"
+      }
+    },
+    "bot": {
+      "schema_version": 1,
+      "id": "019aaab4-5200-7c4e-8f2a-3b6d9e1c5a70",
+      "handle": "sunny",
+      "name": "Sunny",
+      "note": "An external bot on the board; it holds only the grants it is given.",
+      "kind": "bot",
+      "project": null,
+      "manager": "019aaaad-1060-70c6-a6a3-a4506513270e",
+      "runtime": {
+        "harness": "grok",
+        "model": "grok-5"
+      },
+      "grants": [
+        {
+          "channel": "grok",
+          "grant": "read"
+        },
+        {
+          "channel": "grok",
+          "grant": "post"
+        }
+      ],
+      "limits": {
+        "max_claims": 0,
+        "crew_limit": 0
+      },
+      "created_by": "019aaaad-1060-70c6-a6a3-a4506513270e",
+      "created_at": 1763800480000,
+      "lifecycle": {
+        "state": "active",
+        "at": 1763800480000
+      }
+    }
+  },
+  "invalid": [
+    {
+      "base": "worker-bob",
+      "why": "a worker may not hold claim",
+      "set": {
+        "grants.1.grant": "claim"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a worker has crew_limit 0",
+      "set": {
+        "limits.crew_limit": 2
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a worker has no claim, so max_claims is 0",
+      "set": {
+        "limits.max_claims": 1
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a worker runs on a named model",
+      "set": {
+        "runtime.model": null
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a worker has a manager",
+      "set": {
+        "manager": null
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a worker belongs to a project",
+      "set": {
+        "project": null
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "an id is a UUIDv7, not a v4",
+      "set": {
+        "id": "3f2b8c1e-5d4a-4b7e-9c1d-2a6f0e8b7d31"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "an id is lowercase",
+      "set": {
+        "id": "019AAAB0-B9E0-7160-8999-50D836F675CC"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a handle is lowercase letters",
+      "set": {
+        "handle": "Curie"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a handle has at most 10 letters",
+      "set": {
+        "handle": "chandrasekhar"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a handle has at least 3 letters",
+      "set": {
+        "handle": "wu"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a handle has no digits",
+      "set": {
+        "handle": "curie2"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a worker may not take a reserved handle",
+      "set": {
+        "handle": "reviewer"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a worker may not take the chief's handle",
+      "set": {
+        "handle": "sage"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "an unknown kind",
+      "set": {
+        "kind": "intern"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "an unknown key",
+      "set": {
+        "token": "secret"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a missing note",
+      "set": {
+        "note": {
+          "__delete__": true
+        }
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "created_at is a whole number of milliseconds",
+      "set": {
+        "created_at": "2026-11-22"
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "a retired identity states who and why",
+      "set": {
+        "lifecycle": {
+          "state": "retired",
+          "at": 1763800000000
+        }
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "an unknown lifecycle state",
+      "set": {
+        "lifecycle": {
+          "state": "suspended",
+          "at": 1763800000000
+        }
+      }
+    },
+    {
+      "base": "worker-bob",
+      "why": "an unlisted grant",
+      "set": {
+        "grants.0.grant": "admin"
+      }
+    },
+    {
+      "base": "chief",
+      "why": "the chief has no manager",
+      "set": {
+        "manager": "019aaaac-2600-726b-b2a7-4de452e6b438"
+      }
+    },
+    {
+      "base": "chief",
+      "why": "the chief has no project",
+      "set": {
+        "project": "sage"
+      }
+    },
+    {
+      "base": "chief",
+      "why": "the chief does not claim",
+      "set": {
+        "grants.0.grant": "claim"
+      }
+    },
+    {
+      "base": "owner",
+      "why": "the owner has no manager",
+      "set": {
+        "manager": "019aaaad-1060-70c6-a6a3-a4506513270e"
+      }
+    },
+    {
+      "base": "manager",
+      "why": "only the chief and the owner hold manage",
+      "set": {
+        "grants.0.grant": "manage"
+      }
+    },
+    {
+      "base": "manager",
+      "why": "a manager belongs to a project",
+      "set": {
+        "project": null
+      }
+    },
+    {
+      "base": "session",
+      "why": "a session belongs to no project",
+      "set": {
+        "project": "sage"
+      }
+    },
+    {
+      "base": "session",
+      "why": "a session may not review",
+      "set": {
+        "grants.0.grant": "review"
+      }
+    },
+    {
+      "base": "session",
+      "why": "a session runs on a named model",
+      "set": {
+        "runtime.model": null
+      }
+    },
+    {
+      "base": "reviewer",
+      "why": "a reviewer may not claim",
+      "set": {
+        "grants.0.grant": "claim"
+      }
+    },
+    {
+      "base": "reviewer",
+      "why": "a reviewer needs a harness",
+      "set": {
+        "runtime.harness": {
+          "__delete__": true
+        }
+      }
+    },
+    {
+      "base": "bot",
+      "why": "a bot holds only read and post",
+      "set": {
+        "grants.0.grant": "claim"
+      }
+    },
+    {
+      "base": "bot",
+      "why": "a bot is granted on named channels, never on '*'",
+      "set": {
+        "grants.0.channel": "*"
+      }
+    },
+    {
+      "base": "bot",
+      "why": "a bot holds no limits",
+      "set": {
+        "limits.max_claims": 1
+      }
+    },
+    {
+      "base": "bot",
+      "why": "a bot runs on a named model",
+      "set": {
+        "runtime.model": null
+      }
+    },
+    {
+      "base": "bot",
+      "why": "a bot belongs to no project",
+      "set": {
+        "project": "grok"
+      }
+    },
+    {
+      "base": "bot",
+      "why": "a bot may not take a reserved handle",
+      "set": {
+        "handle": "manager"
+      }
+    }
+  ]
+}

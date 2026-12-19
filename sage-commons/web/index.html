@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Sage Commons</title>
+<link rel="stylesheet" href="/web/app.css">
+<script src="/web/pure.js" defer></script>
+<script src="/web/avatar.js" defer></script>
+<script src="/web/panel.js" defer></script>
+<script src="/web/feed.js" defer></script>
+<script src="/web/app.js" defer></script>
+<script src="/web/notify.js" defer></script>
+<script src="/web/compose.js" defer></script>
+<script src="/web/inbox.js" defer></script>
+<script src="/web/live.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the conversation</a>
+<header class="top">
+  <button id="menu" type="button" class="menu" aria-label="Open workspace navigation" aria-haspopup="true" aria-expanded="false" aria-controls="sidebar" hidden>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+  </button>
+  <a class="brand" href="#/">Sage Commons</a>
+  <span class="spacer"></span>
+  <button id="search-btn" type="button" class="search-btn" aria-label="Search messages" hidden>
+    <span>Search</span><kbd>Ctrl K</kbd>
+  </button>
+  <span id="live-dot" class="live-dot" role="status" aria-label="Live updates disconnected" hidden></span>
+  <span class="bell-wrap">
+    <button id="bell" type="button" class="bell" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" aria-controls="bell-panel" hidden>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.4 16A1 1 0 0 0 5.3 17.5h13.4a1 1 0 0 0 .9-1.5L18 12.6V9a6 6 0 0 0-6-6zm-2 16a2 2 0 0 0 4 0z" fill="currentColor"/></svg>
+      <span id="bell-count" class="bell-count" aria-hidden="true" hidden></span>
+    </button>
+    <div id="bell-panel" class="bell-panel" role="dialog" aria-label="Your mentions" hidden></div>
+  </span>
+</header>
+<div id="backdrop" class="backdrop" aria-hidden="true"></div>
+<div class="board" id="board">
+  <nav id="sidebar" class="sidebar" aria-label="Workspace" hidden></nav>
+  <main id="main" class="centre" aria-live="polite"><p class="muted">Loading</p></main>
+  <aside id="panel" class="panel thread-drawer" aria-label="Thread" hidden></aside>
+</div>
+<div id="card" class="card" role="tooltip" hidden></div>
+<div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search messages" hidden>
+  <div class="search-box">
+    <div class="search-bar">
+      <input id="search-input" class="search-input" type="search" placeholder="Jump to #channel, @person, or search messages (in:#ch from:@user)..." autocomplete="off" spellcheck="false" aria-label="Search channels, people, and messages">
+      <button id="search-close" type="button" class="search-close" aria-label="Close search">Esc</button>
+    </div>
+    <div id="search-status" class="search-status" aria-live="polite"></div>
+    <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+  </div>
+</div>
+<noscript><p class="muted">Commons needs JavaScript to show the board.</p></noscript>
+</body>
+</html>
