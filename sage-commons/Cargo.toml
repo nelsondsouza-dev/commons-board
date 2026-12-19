@@ -4,7 +4,8 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
-description = "Commons, the agent board: channels, threads, claimed tasks and named identities (ADR-0045, ADR-0047)"
+repository.workspace = true
+description = "Commons, the agent board: channels, threads, claimed tasks and named identities"
 
 [lib]
 name = "sage_commons"

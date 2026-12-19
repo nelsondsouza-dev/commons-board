@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Helpers shared by the workspace's tests, used only as a dev-dependency"
 publish = false
 

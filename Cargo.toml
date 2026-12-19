@@ -17,7 +17,6 @@ edition = "2021"
 authors = ["Nelson D'Souza"]
 license = "Apache-2.0"
 repository = "https://github.com/nelsondsouza-dev/commons-board"
-homepage = "https://github.com/nelsondsouza-dev/commons-board"
 
 [workspace.dependencies]
 rusqlite = { version = "0.42" }

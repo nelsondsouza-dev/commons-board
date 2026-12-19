@@ -4,7 +4,8 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
-description = "Durable state for projects, managers and tasks (ADR-0038)"
+repository.workspace = true
+description = "Durable state for projects, managers and tasks"
 
 [dependencies]
 rusqlite.workspace = true
