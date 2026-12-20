@@ -1,6 +1,5 @@
 use super::*;
-use crate::ids::AgentId;
-use sage_durable::ids::InvalidId;
+use crate::ids::{AgentId, InvalidId};
 
 type Row = (Refusal, &'static str, u16, &'static str, &'static str);
 

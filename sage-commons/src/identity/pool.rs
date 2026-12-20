@@ -9,7 +9,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
-const SEED: &str = include_str!("../../../docs/adr/contracts/agent-name-pool.v1.json");
+const SEED: &str = include_str!("../../contracts/agent-name-pool.v1.json");
 
 /// A person no longer living, closed set of places. `woman` is read only by the balance rule.
 macro_rules! closed_set {

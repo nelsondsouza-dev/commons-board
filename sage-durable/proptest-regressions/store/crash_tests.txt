@@ -1,7 +1,0 @@
-# Seeds for failure cases proptest has generated in the past. It is
-# automatically read and these particular cases re-run before any
-# novel cases are generated.
-#
-# It is recommended to check this file in to source control so that
-# everyone who runs the test benefits from these saved cases.
-cc f992fb614db3adef7707d09147fd1dada75daba9607b918827779a15333955ea # shrinks to seq = [Claim(123), Tick(180), Do(Create(113, None)), Do(Finish(199, 68)), Do(Start(198)), Wake, Do(Finish(219, 168)), Do(Finish(206, 149)), Claim(130), Do(Start(199)), Retry(119), Do(Create(175, Some(140))), Do(Manager(84, Stop)), Do(Start(157)), Tick(75), Retry(79), Claim(160), Do(Ensure(1)), Do(Start(135)), Claim(91), Do(Signal(227, 0)), Do(Finish(96, 224)), Wake, Do(Create(112, None)), Claim(186), Do(Start(93)), Claim(13), Do(Finish(114, 179)), Claim(195), Do(Start(85)), Claim(12), Do(Create(224, Some(169))), Do(Create(107, None)), Claim(107), Do(Create(131, Some(220))), Do(Start(77)), Retry(52), Retry(152), Do(Finish(88, 174)), Do(Signal(136, 0)), Retry(70), Do(Ensure(1)), Do(Signal(216, 0)), Claim(133), Claim(104)], every = 2

@@ -1,18 +1,16 @@
 [workspace]
 resolver = "2"
 members = [
-    "sage-durable",
     "sage-testkit",
     "sage-commons",
 ]
 default-members = [
-    "sage-durable",
     "sage-testkit",
     "sage-commons",
 ]
 
 [workspace.package]
-version = "0.2.2"
+version = "0.2.3"
 edition = "2021"
 authors = ["Nelson D'Souza"]
 license = "Apache-2.0"

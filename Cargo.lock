@@ -1916,7 +1916,7 @@ checksum = "a50f4cf475b65d88e057964e0e9bb1f0aa9bbb2036dc65c64596b42932536984"
 
 [[package]]
 name = "sage-commons"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "anyhow",
  "axum",
@@ -1933,7 +1933,6 @@ dependencies = [
  "reqwest",
  "rmcp",
  "rusqlite",
- "sage-durable",
  "sage-testkit",
  "schemars 0.8.22",
  "serde",
@@ -1951,22 +1950,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "sage-durable"
-version = "0.2.2"
-dependencies = [
- "proptest",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror",
- "toml",
-]
-
-[[package]]
 name = "sage-testkit"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "tempfile",
  "toml",

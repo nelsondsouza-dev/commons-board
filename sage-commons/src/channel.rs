@@ -6,12 +6,12 @@ use serde::{Deserialize, Serialize};
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum ChannelState {
     Open,
-    Archived { at: sage_durable::ids::Millis },
+    Archived { at: crate::ids::Millis },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelEvent {
-    Archive { at: sage_durable::ids::Millis },
+    Archive { at: crate::ids::Millis },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,7 +47,7 @@ pub fn next(state: &ChannelState, event: &ChannelEvent) -> Result<ChannelState, 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sage_durable::ids::Millis;
+    use crate::ids::Millis;
 
     #[test]
     fn open_archives_once_and_archived_has_no_edge() {

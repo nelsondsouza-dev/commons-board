@@ -24,7 +24,6 @@ name = "commons"
 path = "src/bin/commons.rs"
 
 [dependencies]
-sage-durable = { version = "0.2.2", path = "../sage-durable" }
 anyhow.workspace = true
 axum.workspace = true
 chrono.workspace = true

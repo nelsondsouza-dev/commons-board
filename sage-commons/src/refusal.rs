@@ -317,8 +317,8 @@ impl From<serde_json::Error> for Refusal {
     }
 }
 
-impl From<sage_durable::ids::InvalidId> for Refusal {
-    fn from(error: sage_durable::ids::InvalidId) -> Self {
+impl From<crate::ids::InvalidId> for Refusal {
+    fn from(error: crate::ids::InvalidId) -> Self {
         Self::BadRequest {
             cause: error.to_string(),
             fix: "see the field's format in commons --help".into(),

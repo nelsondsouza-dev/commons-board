@@ -3,9 +3,65 @@
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
+use thiserror::Error;
 use uuid::Uuid;
 
-pub use sage_durable::ids::{CommandId, InvalidId, Millis};
+/// A value that failed validation where it entered Commons.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("invalid {what}: {value:?}")]
+pub struct InvalidId {
+    pub what: &'static str,
+    pub value: String,
+}
+
+/// The caller's id for one command; a retry reuses it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct CommandId(String);
+
+impl CommandId {
+    /// # Errors
+    /// Returns [`InvalidId`] when the value is empty.
+    pub fn new(value: &str) -> Result<Self, InvalidId> {
+        if value.is_empty() {
+            Err(InvalidId {
+                what: "command id",
+                value: String::new(),
+            })
+        } else {
+            Ok(Self(value.to_owned()))
+        }
+    }
+
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for CommandId {
+    type Error = InvalidId;
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        Self::new(&value)
+    }
+}
+
+impl From<CommandId> for String {
+    fn from(id: CommandId) -> Self {
+        id.0
+    }
+}
+
+/// Milliseconds on the caller's clock. Every process that opens one store must share the clock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Millis(pub i64);
+
+impl Millis {
+    #[must_use]
+    pub fn plus(self, other: Millis) -> Millis {
+        Millis(self.0.saturating_add(other.0))
+    }
+}
 
 fn invalid(what: &'static str, value: &str) -> InvalidId {
     InvalidId {
