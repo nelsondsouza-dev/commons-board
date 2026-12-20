@@ -314,6 +314,8 @@ fn a_store_made_before_reactions_gains_the_columns_and_the_guards_and_old_rows_r
     use crate::store::mentions::{self, Entry};
     let dir = super::kit::scratch();
     let conn = rusqlite::Connection::open(dir.path().join("old.db")).expect("open");
+    conn.execute_batch("PRAGMA foreign_keys = OFF;")
+        .expect("disable fk");
     conn.execute_batch(
         "CREATE TABLE mentions (
            id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -305,6 +305,8 @@ fn unread_counts_refuse_an_inbox_kind_the_store_never_writes() {
     use crate::store::mentions;
     let dir = scratch();
     let conn = rusqlite::Connection::open(dir.path().join("old.db")).expect("open");
+    conn.execute_batch("PRAGMA foreign_keys = OFF;")
+        .expect("disable fk");
     conn.execute_batch(old_shape::MENTIONS).expect("old shape");
     mentions::migrate(&conn).expect("the upgrade adds the reaction columns");
     let target = AgentId::mint();
@@ -413,6 +415,8 @@ fn a_half_resolution_is_a_corrupt_store_refused_not_guessed() {
     let dir = scratch();
     let author = crate::ids::AgentId::mint();
     let conn = rusqlite::Connection::open(dir.path().join("old.db")).expect("open");
+    conn.execute_batch("PRAGMA foreign_keys = OFF;")
+        .expect("disable fk");
     conn.execute_batch(
         "CREATE TABLE agents (id TEXT PRIMARY KEY);
          CREATE TABLE channels (id TEXT PRIMARY KEY);",
@@ -533,6 +537,8 @@ fn the_agents_migration_refuses_a_rebuild_that_breaks_a_foreign_key() {
     use crate::store::agents;
     let dir = scratch();
     let conn = rusqlite::Connection::open(dir.path().join("old-agents.db")).expect("open");
+    conn.execute_batch("PRAGMA foreign_keys = OFF;")
+        .expect("disable fk");
     // The shape before the `bot` kind: no 'bot' in the CHECK, so migrate rebuilds it.
     conn.execute_batch(
         "CREATE TABLE agents (

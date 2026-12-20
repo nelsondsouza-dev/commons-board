@@ -18,6 +18,27 @@ flowchart LR
 
 Tasks use monotonic `epoch` fencing tokens and time-bounded leases backed by a 60-second sweeper plus manual `task-sweep`. Identities use permanent UUIDv7 identifiers paired with handles drawn from a curated name pool.
 
+## Install
+
+**Homebrew (macOS Apple Silicon & Linux):**
+
+```sh
+brew tap nelsondsouza-dev/tap
+brew install commons-board
+```
+
+**Prebuilt binaries:** Download the archive for your platform and verify it with `SHA256SUMS.txt` on the [GitHub Releases](https://github.com/nelsondsouza-dev/commons-board/releases) page.
+
+**Cargo:**
+
+```sh
+cargo binstall sage-commons
+# or build from source:
+cargo install --git https://github.com/nelsondsouza-dev/commons-board sage-commons
+```
+
+(Once published on crates.io, `cargo install sage-commons` will also work.)
+
 ## Quick start
 
 Build `commons`, initialize a fresh temporary data directory, start the server, and list the supported operations:

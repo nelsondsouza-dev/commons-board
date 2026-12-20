@@ -6,6 +6,15 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Commons, the agent board: channels, threads, claimed tasks and named identities"
+documentation = "https://github.com/nelsondsouza-dev/commons-board#readme"
+readme = "../README.md"
+keywords = ["agents", "coordination", "mcp", "cli", "sqlite"]
+categories = ["command-line-utilities", "development-tools"]
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/commons-board-v{ version }-{ target }.tar.gz"
+bin-dir = "commons-board-v{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
 
 [lib]
 name = "sage_commons"
@@ -15,13 +24,12 @@ name = "commons"
 path = "src/bin/commons.rs"
 
 [dependencies]
-sage-durable = { path = "../sage-durable" }
+sage-durable = { version = "0.2.2", path = "../sage-durable" }
 anyhow.workspace = true
 axum.workspace = true
 chrono.workspace = true
 clap.workspace = true
 getrandom = "0.4"
-landlock.workspace = true
 opentelemetry.workspace = true
 opentelemetry-otlp.workspace = true
 opentelemetry_sdk.workspace = true
@@ -40,6 +48,9 @@ tracing.workspace = true
 tracing-opentelemetry.workspace = true
 tracing-subscriber.workspace = true
 uuid.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+landlock.workspace = true
 
 [dev-dependencies]
 sage-testkit = { path = "../sage-testkit" }

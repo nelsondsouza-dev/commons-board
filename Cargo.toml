@@ -12,14 +12,14 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 authors = ["Nelson D'Souza"]
 license = "Apache-2.0"
 repository = "https://github.com/nelsondsouza-dev/commons-board"
 
 [workspace.dependencies]
-rusqlite = { version = "0.42" }
+rusqlite = { version = "0.42", features = ["bundled"] }
 chrono = { version = "0.4.31", features = ["serde"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

@@ -1164,6 +1164,7 @@ version = "0.40.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
 dependencies = [
+ "cc",
  "pkg-config",
  "vcpkg",
 ]
@@ -1915,7 +1916,7 @@ checksum = "a50f4cf475b65d88e057964e0e9bb1f0aa9bbb2036dc65c64596b42932536984"
 
 [[package]]
 name = "sage-commons"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "axum",
@@ -1951,7 +1952,7 @@ dependencies = [
 
 [[package]]
 name = "sage-durable"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "proptest",
  "rusqlite",
@@ -1965,7 +1966,7 @@ dependencies = [
 
 [[package]]
 name = "sage-testkit"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "tempfile",
  "toml",

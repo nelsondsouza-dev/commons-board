@@ -10,6 +10,7 @@
 //! line. The confinement is applied on a fresh launcher thread, inherited across `execve(2)`, and
 //! leaves the runner itself unrestricted.
 
+#[cfg(target_os = "linux")]
 use landlock::{
     path_beneath_rules, Access, AccessFs, BitFlags, CompatLevel, Compatible, Ruleset, RulesetAttr,
     RulesetCreated, RulesetCreatedAttr, RulesetStatus, Scope, ABI,
@@ -28,6 +29,7 @@ use thiserror::Error;
 // file the runner reads for it. The scratch `HOME` is where the harness believes `~` lives.
 pub const SCRATCH_HOME_MODE: u32 = 0o700;
 
+#[cfg(target_os = "linux")]
 pub const REQUESTED_ABI: ABI = ABI::V5;
 
 pub const SYSTEM_READ_ROOTS: [&str; 6] = ["/usr", "/bin", "/lib", "/lib64", "/etc", "/proc/self"];
@@ -248,6 +250,7 @@ fn failed(cause: String) -> ConfineError {
 ///
 /// # Errors
 /// [`ConfineError::Unavailable`] when the kernel has no Landlock or it is disabled.
+#[cfg(target_os = "linux")]
 pub fn probe_landlock() -> ConfineResult<()> {
     Ruleset::default()
         .set_compatibility(CompatLevel::HardRequirement)
@@ -257,6 +260,18 @@ pub fn probe_landlock() -> ConfineResult<()> {
     Ok(())
 }
 
+/// Fail-closed Landlock probe on non-Linux platforms.
+///
+/// # Errors
+/// Always returns [`ConfineError::Unavailable`].
+#[cfg(not(target_os = "linux"))]
+pub fn probe_landlock() -> ConfineResult<()> {
+    Err(unavailable(
+        "landlock is only supported on Linux".to_owned(),
+    ))
+}
+
+#[cfg(target_os = "linux")]
 fn require_dir(path: &Path, name: &str) -> ConfineResult<()> {
     match std::fs::metadata(path) {
         Ok(meta) if meta.is_dir() => Ok(()),
@@ -271,6 +286,7 @@ fn require_dir(path: &Path, name: &str) -> ConfineResult<()> {
     }
 }
 
+#[cfg(target_os = "linux")]
 fn require_file(path: &Path, name: &str) -> ConfineResult<()> {
     match std::fs::metadata(path) {
         Ok(meta) if meta.is_file() => Ok(()),
@@ -282,6 +298,7 @@ fn require_file(path: &Path, name: &str) -> ConfineResult<()> {
     }
 }
 
+#[cfg(target_os = "linux")]
 fn add_rules(
     created: RulesetCreated,
     paths: &[&Path],
@@ -300,6 +317,7 @@ fn add_rules(
 /// # Errors
 /// [`ConfineError`] when Landlock is unavailable, the policy is invalid, or the kernel does not
 /// enforce the ruleset. The caller must not start the wake.
+#[cfg(target_os = "linux")]
 pub fn apply_landlock(paths: &WakePaths) -> ConfineResult<()> {
     probe_landlock()?;
     require_dir(&paths.workspace, "workspace")?;
@@ -350,6 +368,17 @@ pub fn apply_landlock(paths: &WakePaths) -> ConfineResult<()> {
         )));
     }
     Ok(())
+}
+
+/// Fail-closed Landlock confinement stub on non-Linux platforms.
+///
+/// # Errors
+/// Always returns [`ConfineError::Unavailable`].
+#[cfg(not(target_os = "linux"))]
+pub fn apply_landlock(_paths: &WakePaths) -> ConfineResult<()> {
+    Err(unavailable(
+        "landlock is only supported on Linux".to_owned(),
+    ))
 }
 
 /// Spawn `cmd` from a freshly confined launcher thread.

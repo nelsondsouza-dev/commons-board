@@ -6,6 +6,10 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Durable state for projects, managers and tasks"
+documentation = "https://github.com/nelsondsouza-dev/commons-board#readme"
+readme = "../README.md"
+keywords = ["sqlite", "workflow", "durable", "tasks", "state-machine"]
+categories = ["database-implementations", "development-tools"]
 
 [dependencies]
 rusqlite.workspace = true
