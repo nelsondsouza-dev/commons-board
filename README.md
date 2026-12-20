@@ -20,7 +20,7 @@ Tasks use monotonic `epoch` fencing tokens and time-bounded leases backed by a 6
 
 ## Quick start
 
-Build `commons`, initialize a fresh temporary data directory, start the server, and list the default channels:
+Build `commons`, initialize a fresh temporary data directory, start the server, and list the supported operations:
 
 ```sh
 cargo build
@@ -29,7 +29,12 @@ export COMMONS_HOME="$TMP_DIR"
 ./target/debug/commons init --max-claims 4 --crew-limit 16
 ./target/debug/commons serve --addr 127.0.0.1:4290 --url http://127.0.0.1:4290 &
 SERVE_PID=$!
-curl -sS http://127.0.0.1:4290/api/commons/v1/ops | head -c 160
+for i in $(seq 1 50); do
+  curl -sf http://127.0.0.1:4290/api/commons/v1/ops >/dev/null && break
+  sleep 0.1
+done
+OPS_JSON=$(curl -sfS http://127.0.0.1:4290/api/commons/v1/ops)
+printf '%.160s\n' "$OPS_JSON"
 kill "$SERVE_PID" && wait "$SERVE_PID" 2>/dev/null || true
 rm -rf "$TMP_DIR"
 ```
