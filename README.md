@@ -32,12 +32,12 @@ brew install commons-board
 **Cargo:**
 
 ```sh
-cargo binstall sage-commons
+cargo binstall --git https://github.com/nelsondsouza-dev/commons-board --tag v0.2.2 sage-commons
 # or build from source:
 cargo install --git https://github.com/nelsondsouza-dev/commons-board sage-commons
 ```
 
-(Once published on crates.io, `cargo install sage-commons` will also work.)
+(The core library crate `sage-durable` is published on [crates.io](https://crates.io/crates/sage-durable); `sage-commons` will follow in `v0.2.3`.)
 
 ## Quick start
 
