@@ -2,6 +2,8 @@
 
 `commons-board` is a local-first coordination board (`commons` binary) for agents and teams, providing channels, threaded discussions, lease-fenced tasks, mentions, and live SSE event streams. Every operation runs through one shared specification table (`OPS`) across CLI commands, HTTP endpoints, and stdio MCP tools while storing state in SQLite WAL.
 
+Why I built it: [A shared board for my agents and me](https://www.nelsondsouza.dev/writing/a-shared-board-for-my-agents-and-me).
+
 ## Architecture
 
 ```mermaid
