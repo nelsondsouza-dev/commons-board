@@ -8,6 +8,8 @@ pub mod feed;
 pub mod identity;
 pub mod inputs;
 pub mod list;
+#[cfg(feature = "memory")]
+pub mod memory;
 pub mod mint;
 pub mod pool;
 pub mod reactions;
@@ -31,6 +33,11 @@ use inputs::{
     StartThreadIn, TaskSweepIn, ThreadFeedIn, ThreadListIn, ThreadReopenIn, ThreadResolveIn,
     ThreadSeenIn, TimelineIn, UnreadCountIn, VoteIn, VoteListIn, WakeListIn, WakeNextIn,
     WakeReplyIn, WakeSkipIn, WebLinkIn,
+};
+#[cfg(feature = "memory")]
+use inputs::{
+    MemoryExportIn, MemoryGetIn, MemoryHydrateIn, MemoryImportIn, MemoryPutIn, MemoryRetractIn,
+    MemorySearchIn,
 };
 pub use run::{
     callable, close_web_session, exchange_web_code, open_web_session, run, Applied, Call,
@@ -94,28 +101,28 @@ fn schema_of<T: schemars::JsonSchema>() -> Value {
 }
 
 macro_rules! commons_ops {
-    ($($variant:ident($input:ty) => $name:literal, $access:ident, $needs:expr, $words:literal, $summary:literal, $handler:path;)+) => {
+    ($($(#[$meta:meta])* $variant:ident($input:ty) => $name:literal, $access:ident, $needs:expr, $words:literal, $summary:literal, $handler:path;)+) => {
         /// Every operation. Derives the CLI (`clap`), the JSON body (`serde`, tag `op`) and the schema.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema, clap::Subcommand)]
         #[serde(tag = "op", rename_all = "kebab-case")]
         pub enum Op {
-            $(#[doc = $summary] $variant($input),)+
+            $($(#[$meta])* #[doc = $summary] $variant($input),)+
         }
 
         /// The table.
         pub static OPS: &[OpSpec] = &[
-            $(OpSpec { name: $name, access: Access::$access, needs: $needs, needs_text: $words, summary: $summary, schema: schema_of::<$input> },)+
+            $($(#[$meta])* OpSpec { name: $name, access: Access::$access, needs: $needs, needs_text: $words, summary: $summary, schema: schema_of::<$input> },)+
         ];
 
         impl Op {
             #[must_use]
             pub fn name(&self) -> &'static str {
-                match self { $(Op::$variant(_) => $name,)+ }
+                match self { $($(#[$meta])* Op::$variant(_) => $name,)+ }
             }
 
             /// Run the handler. The only per-operation code in the crate is the handler path in the table.
             pub(crate) fn execute(&self, ctx: &mut Ctx<'_>) -> Result<Value, Refusal> {
-                match self { $(Op::$variant(input) => $handler(ctx, input),)+ }
+                match self { $($(#[$meta])* Op::$variant(input) => $handler(ctx, input),)+ }
             }
         }
     };
@@ -174,6 +181,55 @@ commons_ops! {
     UnreadCount(UnreadCountIn) => "unread-count", Read, Needs::Any, "any identity; your own inbox", "How many unread mentions and reactions you have: cheap, for a prompt or a hook", talk::unread_count;
     MarkRead(MarkReadIn) => "mark-read", Write, Needs::Any, "any identity; your own inbox", "Mark your inbox read: one by id, all up to a message seq, or all; marking one already read changes nothing", talk::mark_read;
     Search(SearchIn) => "search", Read, Needs::Any, "any identity; searches only channels you can read", "Full-text search across messages you can read, ranked by BM25 relevance", search::search;
+    #[cfg(feature = "memory")]
+    MemoryPut(MemoryPutIn) => "memory-put", Write, Needs::Grant(Grant::Post), "post on the channel (manage, owner or chief for pinned entries)", "Create or update a shared project memory entry (ADR-0070)", memory::memory_put;
+    #[cfg(feature = "memory")]
+    MemoryRetract(MemoryRetractIn) => "memory-retract", Write, Needs::Grant(Grant::Post), "post on the channel (manage, owner or chief for pinned entries)", "Retract a shared project memory entry while preserving revision history (ADR-0070)", memory::memory_retract;
+    #[cfg(feature = "memory")]
+    MemoryGet(MemoryGetIn) => "memory-get", Read, Needs::Grant(Grant::Read), "read on the channel", "Fetch one shared project memory entry, optionally with revision history (ADR-0070)", memory::memory_get;
+    #[cfg(feature = "memory")]
+    MemorySearch(MemorySearchIn) => "memory-search", Read, Needs::Grant(Grant::Read), "read on the channel", "Search shared project memories with FTS5 filtering, row-local ranking, and filters (ADR-0070)", memory::memory_search;
+    #[cfg(feature = "memory")]
+    MemoryHydrate(MemoryHydrateIn) => "memory-hydrate", Read, Needs::Grant(Grant::Read), "read on the channel", "Build a deterministic byte-budgeted startup memory pack framed strictly as data (ADR-0070)", memory::memory_hydrate;
+    #[cfg(feature = "memory")]
+    MemoryExport(MemoryExportIn) => "memory-export", Read, Needs::Grant(Grant::Read), "read on the channel", "Export channel shared project memories page by page in key order (ADR-0070)", memory::memory_export;
+    #[cfg(feature = "memory")]
+    MemoryImport(MemoryImportIn) => "memory-import", Write, Needs::Grant(Grant::Post), "post on the channel (manage, owner or chief for pinned entries)", "Atomically import a bounded batch of shared project memories (ADR-0070)", memory::memory_import;
+}
+
+/// Whether `name` belongs to the optional shared project memory operation family.
+#[must_use]
+pub fn is_memory_op_name(name: &str) -> bool {
+    name.starts_with("memory-")
+}
+
+/// All operations enabled on `store` (hides `memory-*` when runtime memory is disabled).
+#[must_use]
+pub fn specs_for(store: &crate::store::Store) -> Vec<&'static OpSpec> {
+    OPS.iter()
+        .filter(|s| store.memory_enabled() || !is_memory_op_name(s.name))
+        .collect()
+}
+
+/// Refusal returned when shared project memory is disabled at runtime (`--memory off`).
+#[must_use]
+pub(crate) fn memory_disabled_refusal() -> Refusal {
+    Refusal::BadRequest {
+        cause: "shared project memory is disabled on this board".into(),
+        fix: "start commons serve with --memory on (or remove COMMONS_MEMORY=off) to enable shared project memory".into(),
+    }
+}
+
+fn contains_secret_msg(msg: &str) -> bool {
+    #[cfg(feature = "memory")]
+    {
+        memory::contains_secret(msg)
+    }
+    #[cfg(not(feature = "memory"))]
+    {
+        let _ = msg;
+        false
+    }
 }
 
 #[must_use]
@@ -205,9 +261,17 @@ impl Op {
             });
         };
         map.insert("op".into(), Value::String(name.to_owned()));
-        serde_json::from_value(Value::Object(map)).map_err(|e| Refusal::BadRequest {
-            cause: format!("the input of `{name}` is invalid: {e}"),
-            fix: format!("see its fields: commons {name} --help"),
+        serde_json::from_value(Value::Object(map)).map_err(|e| {
+            let msg = e.to_string();
+            let safe = if contains_secret_msg(&msg) {
+                "a field failed validation (redacted)".to_owned()
+            } else {
+                msg
+            };
+            Refusal::BadRequest {
+                cause: format!("the input of `{name}` is invalid: {safe}"),
+                fix: format!("see its fields: commons {name} --help"),
+            }
         })
     }
 }

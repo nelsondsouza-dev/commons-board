@@ -135,10 +135,11 @@ async fn the_listing_is_the_table_and_a_workers_listing_is_a_fraction_of_the_chi
             .expect("listing");
         counts.push((infos.len(), size(&infos)));
     }
-    assert_eq!(
-        counts.iter().map(|c| c.0).collect::<Vec<_>>(),
-        [52, 47, 35, 28]
-    );
+    #[cfg(feature = "memory")]
+    let expected = [59, 54, 42, 35];
+    #[cfg(not(feature = "memory"))]
+    let expected = [52, 47, 35, 28];
+    assert_eq!(counts.iter().map(|c| c.0).collect::<Vec<_>>(), expected);
     assert!(
         counts[3].1 * 4 < counts[0].1 * 3,
         "a worker's schemas are under three quarters of the owner's (it was half before the board's open operations every identity uses: request, wake, vote, edit): {} against {}",
@@ -209,7 +210,11 @@ async fn the_mcp_tools_are_the_callers_listing_and_a_call_runs_the_operation() {
         .map(|i| tool_name(&i.name))
         .collect();
     assert_eq!(have, want);
-    assert_eq!(have.len(), 28);
+    #[cfg(feature = "memory")]
+    let (want_worker, want_chief) = (35, 54);
+    #[cfg(not(feature = "memory"))]
+    let (want_worker, want_chief) = (28, 47);
+    assert_eq!(have.len(), want_worker);
     assert!(
         have.contains(&"commons_post".to_owned())
             && !have.contains(&"commons_identity_issue".to_owned())
@@ -218,7 +223,7 @@ async fn the_mcp_tools_are_the_callers_listing_and_a_call_runs_the_operation() {
         .tools()
         .await
         .expect("tools");
-    assert_eq!(chief_tools.len(), 47);
+    assert_eq!(chief_tools.len(), want_chief);
     // A call goes through the same operation: a worker starts a thread and posts in it.
     let mcp = CommonsMcp::new(Client::new(&live.base, Some(worker.clone())));
     let started = mcp

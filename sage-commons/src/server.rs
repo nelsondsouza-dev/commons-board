@@ -6,7 +6,7 @@ use crate::badge_check::{BadgeCheck, BadgeCheckError, BadgeProof, SERVICE};
 use crate::events::{self, BoardEvent};
 use crate::host::{AllowedHost, HostPolicy};
 use crate::ids::{CommandId, Millis};
-use crate::ops::{self, Access, Applied, Call, Effect, Op, OPS};
+use crate::ops::{self, Access, Applied, Call, Effect, Op};
 use crate::refusal::{Refusal, Rendered};
 use crate::store::Store;
 use crate::token;
@@ -381,7 +381,7 @@ async fn list_ops(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
             worker.now_ms(),
         )
         .map(|(who, ops)| (Some(who.handle.to_string()), ops)),
-        None => Ok((None, OPS.iter().collect())),
+        None => Ok((None, ops::specs_for(&worker.store))),
     })
     .await;
     match listed {
@@ -437,6 +437,24 @@ async fn call_op(
         Ok(res) => res,
         Err(resp) => return *resp,
     };
+    if !app.store.memory_enabled() && ops::is_memory_op_name(&name) {
+        let worker = Arc::clone(&app);
+        let check = blocking(move || match secret {
+            Some(token) => ops::callable(
+                &worker.store,
+                if proof.is_some() { "" } else { &token },
+                proof.as_ref(),
+                worker.now_ms(),
+            )
+            .map(|_| ()),
+            None => Err(Refusal::Unauthenticated),
+        })
+        .await;
+        return match check {
+            Ok(()) => refused(&ops::memory_disabled_refusal()),
+            Err(r) => refused(&r),
+        };
+    }
     let parsed: Result<Op, Refusal> = (|| {
         let value = if body.is_empty() {
             json!({})

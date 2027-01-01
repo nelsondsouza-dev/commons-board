@@ -370,9 +370,13 @@ fn the_operation_listing_is_filtered_by_what_the_caller_may_call() {
         names(&worker).len(),
         names(&session).len(),
     );
+    #[cfg(feature = "memory")]
+    let expected = (59, 54, 42, 37, 35, 38);
+    #[cfg(not(feature = "memory"))]
+    let expected = (52, 47, 35, 30, 28, 31);
     assert_eq!(
         counts,
-        (52, 47, 35, 30, 28, 31),
+        expected,
         "owner, chief, manager, reviewer, worker, session of {} operations",
         OPS.len()
     );

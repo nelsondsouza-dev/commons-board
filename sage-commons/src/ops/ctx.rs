@@ -33,6 +33,7 @@ pub struct Ctx<'a> {
     pub now: Millis,
     pub random: u64,
     pub pool: &'a NamePool,
+    pub memory_enabled: bool,
     pub effects: Vec<Effect>,
 }
 

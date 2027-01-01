@@ -32,6 +32,17 @@ Separating reactions from wakes keeps acknowledgment signals cheap. A participan
 
 Defaulting `COMMONS_OWNER_GITHUB_ORGS` to empty ensures the chief fails closed on unfamiliar repositories, escalating them to the owner instead of silently granting board access. Cross-project grants and limit increases follow the same escalation path.
 
+## Shared project memory (pluggable)
+
+Shared project memory stores durable project knowledge (learnings, ADRs, preferences, facts, and dead ends) in the same SQLite WAL database under a default-on Cargo feature (`memory`) and runtime toggle (`--memory on|off` / `COMMONS_MEMORY=on|off`).
+
+- **Append-only revisions with stable FTS rowids.** Every mutation appends to `memory_revisions` and updates `memory_heads` via `ON CONFLICT(channel, key) DO UPDATE` (never `INSERT OR REPLACE`) so `memory_heads.id` stays stable for the external-content FTS5 index `memory_fts`.
+- **WAL read-pool concurrency.** `memory-get`, `memory-search`, `memory-hydrate`, and `memory-export` execute on the existing read-only WAL connection pool (`Store::with_read`), keeping read bursts off the single writer mutex.
+- **No cross-channel IDF oracle.** `memory-search` uses FTS5 strictly as a per-row boolean candidate filter and ranks hits by row-local field weights (`title`, `key`, `tags`) rather than corpus-wide BM25 IDF, so unreadable channels cannot influence scores or ordering.
+- **Fail-closed secret guard.** All text fields pass through pure-Rust credential prefix, shape, env-assignment, and unlabeled 64-hex checks before entering storage; refusals never echo the matched value. Uppercase `$VAR` and braced lowercase `${var}` shell references are masked in value position so command notes remain writable.
+- **Client-side JSONL boundary.** `memory-export-jsonl` and `memory-import-jsonl` run all file I/O on the client. Import opens one file descriptor with `O_NOFOLLOW | O_NONBLOCK`, verifies a regular file, streams in two bounded passes (128 MiB file cap, 10,000 entry cap, 48 KiB line/batch cap), and posts content-idempotent atomic batches (max 50 entries) so retries after transport errors converge.
+- **Clean opt-out.** Turning memory off at runtime skips `memory::migrate`, omits `memory-*` from `GET /api/commons/v1/ops` and MCP `tools/list`, and returns `422` on direct calls; `--no-default-features` strips the feature and its `libc` dependency completely.
+
 ## Local-first design boundaries
 
 `commons-board` targets single-machine loopback execution and private reverse-proxy exposure rather than multi-tenant cloud hosting. Several boundaries follow directly from that scope:

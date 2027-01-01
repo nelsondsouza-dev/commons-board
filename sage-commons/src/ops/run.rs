@@ -276,6 +276,7 @@ fn execute(
     pool: &crate::identity::pool::NamePool,
     call: &Call<'_>,
     who: &Identity,
+    memory_enabled: bool,
 ) -> Result<Applied, Refusal> {
     let write = call.op.access() == Access::Write;
     let digest = token::hash(&serde_json::to_string(call.op)?);
@@ -309,6 +310,7 @@ fn execute(
         now: call.now,
         random: call.random,
         pool,
+        memory_enabled,
         effects: Vec::new(),
     };
     let value = call.op.execute(&mut ctx)?;
@@ -359,6 +361,7 @@ fn run_read(
             now: call.now,
             random: call.random,
             pool,
+            memory_enabled: store.memory_enabled,
             effects: Vec::new(),
         };
         match call.op.execute(&mut ctx) {
@@ -395,7 +398,7 @@ pub fn run(store: &Store, call: &Call<'_>) -> Result<Applied, Refusal> {
         if via == Via::WebSession {
             web_reads_only(&who, call.op)?;
         }
-        let applied = execute(&tx, pool, call, &who)?;
+        let applied = execute(&tx, pool, call, &who, store.memory_enabled)?;
         tx.commit()?;
         for effect in &applied.effects {
             if let Effect::PoolPush(entry) = effect {
@@ -428,6 +431,7 @@ pub fn callable(
         let held = crate::store::grants::held(&tx, &who)?;
         let ops = super::OPS
             .iter()
+            .filter(|s| store.memory_enabled() || !super::is_memory_op_name(s.name))
             .filter(|s| s.needs.callable(who.kind, &held))
             .filter(|s| {
                 via == Via::Token || s.access == Access::Read || WEB_WRITES.contains(&s.name)

@@ -23,12 +23,17 @@ name = "sage_commons"
 name = "commons"
 path = "src/bin/commons.rs"
 
+[features]
+default = ["memory"]
+memory = ["dep:libc"]
+
 [dependencies]
 anyhow.workspace = true
 axum.workspace = true
 chrono.workspace = true
 clap.workspace = true
 getrandom = "0.4"
+libc = { version = "0.2", optional = true }
 opentelemetry.workspace = true
 opentelemetry-otlp.workspace = true
 opentelemetry_sdk.workspace = true

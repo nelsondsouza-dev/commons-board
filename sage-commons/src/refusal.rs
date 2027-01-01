@@ -112,6 +112,14 @@ pub enum Refusal {
         channel: String,
         threads: Vec<ThreadId>,
     },
+    MemoryConflict {
+        channel: String,
+        key: String,
+        expected: u32,
+        actual: u32,
+        by: String,
+        at: Millis,
+    },
     LeaseOutOfRange {
         secs: u64,
         min: u64,
@@ -249,6 +257,14 @@ impl Refusal {
                 format!("{} are claimed or in review in `{channel}`", refusal_parts::ids(threads)),
                 format!("accept, send back or release them, then archive: commons timeline --thread {}", threads.first().map_or_else(|| "<t>".into(), ToString::to_string)),
             ),
+            Self::MemoryConflict {
+                channel,
+                key,
+                expected,
+                actual,
+                by,
+                at,
+            } => memory_conflict_parts(channel, key, *expected, *actual, by, *at),
             Self::BadRequest { cause, fix } => ("bad_request", 422, cause.clone(), fix.clone()),
             Self::Pool(p) => (p.code, 422, p.cause.clone(), p.fix.clone()),
             Self::Internal { cause } => (
@@ -290,6 +306,25 @@ impl Refusal {
             }
         }
     }
+}
+
+fn memory_conflict_parts(
+    channel: &str,
+    key: &str,
+    expected: u32,
+    actual: u32,
+    by: &str,
+    when: Millis,
+) -> (&'static str, u16, String, String) {
+    (
+        "memory_conflict",
+        409,
+        format!(
+            "memory `{channel}/{key}` is at rev {actual} (updated by {by} at {}), not rev {expected}",
+            at(when)
+        ),
+        format!("fetch the latest revision first: commons memory-get --channel {channel} --key {key}"),
+    )
 }
 
 impl std::fmt::Display for Refusal {

@@ -145,6 +145,45 @@ pub const EDIT_HISTORY: i64 = 20;
 /// a whole channel. Provisional; replace with the largest channel in use.
 pub const TOP_WINDOW: usize = 500;
 
+/// Body ceiling for one shared project memory entry (ADR-0070): half of [`BODY_BYTES`] so compact
+/// packs fit multiple entries inside one [`PAGE_BYTES`] response.
+pub const MEMORY_BODY_BYTES: usize = 8_192;
+
+/// Evidence pointer ceiling (commit SHA, path, URL, or thread seq) on a memory entry (ADR-0070).
+pub const MEMORY_EVIDENCE_BYTES: usize = 512;
+
+/// Maximum tags on one memory entry and maximum bytes per tag (ADR-0070).
+pub const MEMORY_TAGS_MAX: usize = 8;
+pub const MEMORY_TAG_BYTES: usize = 32;
+
+/// Total memory keys (`memory_heads`) allowed per channel across all statuses (ADR-0070).
+pub const MEMORY_PER_CHANNEL_MAX: usize = 10_000;
+
+/// Total immutable revision rows (`memory_revisions`) allowed per channel across all keys (ADR-0070).
+pub const MEMORY_REVISIONS_PER_CHANNEL_MAX: usize = 100_000;
+
+/// Hard SQL scan ceiling for `memory-hydrate` (ADR-0070): at >= ~150 JSON bytes per entry,
+/// at most ~218 entries can fit inside [`PAGE_BYTES`] (32 KiB).
+pub const MEMORY_HYDRATE_SCAN_MAX: usize = 256;
+
+/// Max entries per `memory-import` batch (ADR-0070, sized under the 64 KiB body cap).
+pub const MEMORY_IMPORT_BATCH_MAX: usize = 50;
+
+/// Client-side serialized JSON byte ceiling per multi-entry `memory-import` batch: 48 KiB
+/// (49_152 bytes, leaving headroom under the 64 KiB HTTP body cap).
+pub const MEMORY_IMPORT_BATCH_BYTES: usize = 49_152;
+
+/// Maximum content bytes for one JSONL line (excluding trailing `\n` or `\r\n`) in
+/// `memory-import-jsonl`: 64 KiB (65_536 bytes), strictly above a worst-case JSON-escaped
+/// 8192-byte control-character memory entry (~55.4 KiB).
+pub const MEMORY_IMPORT_LINE_MAX_BYTES: usize = 65_536;
+
+/// Maximum JSONL file size read by client-side `memory-import-jsonl`: 128 MiB (134_217_728 bytes).
+pub const MEMORY_IMPORT_FILE_MAX_BYTES: u64 = 134_217_728;
+
+/// Safety cap on cursor pages fetched by client-side `memory-export-jsonl`.
+pub const MEMORY_EXPORT_MAX_PAGES: usize = 10_000;
+
 #[cfg(test)]
 mod tests {
     use super::*;

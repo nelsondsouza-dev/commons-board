@@ -357,10 +357,14 @@ async fn a_chief_and_a_manager_use_commons_through_the_cli_and_mcp_and_the_store
     // The manager works through MCP: the tools it sees, its inbox, claim, renew, post, complete.
     let mut mcp = Mcp::start(&cli, &m);
     let tools = mcp.tools();
+    #[cfg(feature = "memory")]
+    let (want_mgr, total_ops) = (42, 59);
+    #[cfg(not(feature = "memory"))]
+    let (want_mgr, total_ops) = (35, 52);
     assert_eq!(
         tools.len(),
-        35,
-        "a manager sees 35 of 51 operations: {tools:?}"
+        want_mgr,
+        "a manager sees {want_mgr} of {total_ops} operations: {tools:?}"
     );
     assert!(
         tools.contains(&"commons_claim".to_owned())
@@ -596,10 +600,14 @@ async fn a_chief_and_a_manager_use_commons_through_the_cli_and_mcp_and_the_store
         .to_owned();
     let mut worker_mcp = Mcp::start(&cli, &w);
     let worker_tools = worker_mcp.tools();
+    #[cfg(feature = "memory")]
+    let (want_worker, total_ops) = (35, 59);
+    #[cfg(not(feature = "memory"))]
+    let (want_worker, total_ops) = (28, 52);
     assert_eq!(
         worker_tools.len(),
-        28,
-        "a worker sees 28 of 51 operations: {worker_tools:?}"
+        want_worker,
+        "a worker sees {want_worker} of {total_ops} operations: {worker_tools:?}"
     );
     for chief_only in [
         "commons_identity_issue",

@@ -55,6 +55,29 @@ pub fn limit_of(asked: Option<u32>) -> Result<usize, Refusal> {
 /// [`Refusal::BadRequest`] for a `limit` of 0, a `fields` name no row has, or an `after` that is not
 /// in the list.
 pub fn page(q: &Query<'_>, key: &str, rows: &[(String, Value)]) -> Result<Value, Refusal> {
+    page_inner(q, key, rows, false)
+}
+
+/// Paginate a SQL-windowed slice where `q.after` was already applied by the store and
+/// `sql_has_more` indicates whether additional rows exist past `rows`.
+///
+/// # Errors
+/// [`Refusal::BadRequest`] for a `limit` of 0, a `fields` name no row has, or an invalid cursor.
+pub fn page_window(
+    q: &Query<'_>,
+    key: &str,
+    rows: &[(String, Value)],
+    sql_has_more: bool,
+) -> Result<Value, Refusal> {
+    page_inner(q, key, rows, sql_has_more)
+}
+
+fn page_inner(
+    q: &Query<'_>,
+    key: &str,
+    rows: &[(String, Value)],
+    sql_has_more: bool,
+) -> Result<Value, Refusal> {
     let limit = limit_of(q.limit)?;
     let start = match &q.after {
         None => 0,
@@ -92,14 +115,21 @@ pub fn page(q: &Query<'_>, key: &str, rows: &[(String, Value)]) -> Result<Value,
         }
         items.push(shown);
     }
-    let truncated = items.len() < rest.len();
+    let truncated = sql_has_more || items.len() < rest.len();
     let next = truncated.then(|| rest[items.len() - 1].0.clone());
     let mut out = json!({key: items, "limit": limit, "truncated": truncated, "next_after": next});
     if let Some(cursor) = &next {
-        out["more"] = json!(format!(
-            "{} more row(s); repeat the call with after={cursor} (CLI: --after {cursor})",
-            rest.len() - items.len()
-        ));
+        let more = if sql_has_more {
+            format!(
+                "more rows available; repeat the call with after={cursor} (CLI: --after {cursor})"
+            )
+        } else {
+            format!(
+                "{} more row(s); repeat the call with after={cursor} (CLI: --after {cursor})",
+                rest.len() - items.len()
+            )
+        };
+        out["more"] = json!(more);
     }
     Ok(out)
 }

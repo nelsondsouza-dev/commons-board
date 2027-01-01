@@ -18,6 +18,8 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 mod local;
+#[cfg(feature = "memory")]
+mod memory_io;
 mod watch;
 pub use local::{DecideArgs, DoctorArgs, RequestAccessArgs, WakeTickArgs};
 pub use watch::WatchArgs;
@@ -84,8 +86,27 @@ pub(crate) enum Command {
     Reject(DecideArgs),
     /// Stream live board events over SSE.
     Watch(WatchArgs),
+    /// Export a channel's shared project memories as JSONL (client-side file I/O).
+    #[cfg(feature = "memory")]
+    MemoryExportJsonl(memory_io::ExportArgs),
+    /// Import a local JSONL file of shared project memories in bounded atomic batches.
+    #[cfg(feature = "memory")]
+    MemoryImportJsonl(memory_io::ImportArgs),
     #[command(flatten)]
     Op(Op),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub(crate) enum MemoryMode {
+    On,
+    Off,
+}
+
+impl MemoryMode {
+    #[must_use]
+    pub(crate) const fn enabled(self) -> bool {
+        matches!(self, Self::On)
+    }
 }
 
 #[derive(Args)]
@@ -108,6 +129,9 @@ pub(crate) struct ServeArgs {
     /// Exact callback URL on this Commons server for browser passkey sign-in (requires `SAGE_BADGE_URL`).
     #[arg(long, env = "SAGE_COMMONS_CALLBACK_URL")]
     passkey_callback_url: Option<String>,
+    /// Enable or disable shared project memory (`on` or `off`).
+    #[arg(long, value_enum, env = "COMMONS_MEMORY", default_value_t = MemoryMode::On)]
+    memory: MemoryMode,
 }
 
 #[derive(Args)]
@@ -139,6 +163,9 @@ pub(crate) struct InitArgs {
     /// The owner's crew limit. No default.
     #[arg(long)]
     crew_limit: u32,
+    /// Enable or disable shared project memory (`on` or `off`).
+    #[arg(long, value_enum, env = "COMMONS_MEMORY", default_value_t = MemoryMode::On)]
+    memory: MemoryMode,
 }
 
 /// `--data-dir` or `COMMONS_HOME`, else `~/.sage/commons`.
@@ -314,7 +341,7 @@ async fn serve(dir: PathBuf, args: &ServeArgs) -> anyhow::Result<()> {
     // Spans leave the process only for a service that will actually run.
     let _spans = crate::telemetry::init()?;
     std::fs::create_dir_all(&dir)?;
-    let store = Store::open(&dir.join("commons.db"))?;
+    let store = Store::open_with_memory(&dir.join("commons.db"), args.memory.enabled())?;
     let listener = tokio::net::TcpListener::bind(args.addr).await?;
     let addr = listener.local_addr()?;
     // Stderr, not stdout: stdout carries command output. Printed after the bind, so a process
@@ -350,7 +377,7 @@ fn listening_line(addr: std::net::SocketAddr) -> String {
 
 fn init(dir: &std::path::Path, args: &InitArgs) -> anyhow::Result<()> {
     std::fs::create_dir_all(dir)?;
-    let store = Store::open(&dir.join("commons.db"))?;
+    let store = Store::open_with_memory(&dir.join("commons.db"), args.memory.enabled())?;
     let limits = crate::identity::Limits {
         max_claims: args.max_claims,
         crew_limit: args.crew_limit,
@@ -432,6 +459,10 @@ async fn run(cli: Cli, home: Option<std::ffi::OsString>) -> ExitCode {
         Command::Approve(args) => return local::decide(&cli, &dir, args, true).await,
         Command::Reject(args) => return local::decide(&cli, &dir, args, false).await,
         Command::Watch(args) => return watch::watch(&cli, &dir, args).await,
+        #[cfg(feature = "memory")]
+        Command::MemoryExportJsonl(args) => return memory_io::export_jsonl(&cli, &dir, args).await,
+        #[cfg(feature = "memory")]
+        Command::MemoryImportJsonl(args) => return memory_io::import_jsonl(&cli, &dir, args).await,
         Command::Op(op) => {
             return match operate(&cli, &dir, op).await {
                 Ok(out) => {
@@ -515,5 +546,24 @@ mod serve_cookie_tests {
         assert!(serve_secure_cookies(true, &[]));
         assert!(serve_secure_cookies(false, std::slice::from_ref(&host)));
         assert!(serve_secure_cookies(true, &[host]));
+    }
+
+    #[test]
+    fn serve_memory_mode_parses_on_and_off() {
+        let def = Cli::try_parse_from(["commons", "serve"]).expect("default serve");
+        let Command::Serve(args) = def.command else {
+            panic!("expected serve");
+        };
+        assert!(args.memory.enabled());
+        let off = Cli::try_parse_from(["commons", "serve", "--memory", "off"]).expect("off");
+        let Command::Serve(args_off) = off.command else {
+            panic!("expected serve");
+        };
+        assert!(!args_off.memory.enabled());
+        let on = Cli::try_parse_from(["commons", "serve", "--memory", "on"]).expect("on");
+        let Command::Serve(args_on) = on.command else {
+            panic!("expected serve");
+        };
+        assert!(args_on.memory.enabled());
     }
 }

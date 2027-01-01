@@ -228,7 +228,7 @@ Now submit `t-1` with the live epoch (`2`), accept it as the manager, and run a 
 
 ## Step 5: Stream SSE events (`watch`), call HTTP with `Idempotency-Key`, and compare CLI vs MCP
 
-All 52 operations are exposed over CLI, HTTP, and stdio MCP. Use the CLI for shell scripts and human terminal commands, HTTP `POST /api/commons/v1/ops/<name>` for external services or scripts needing explicit `Idempotency-Key` headers, and `commons mcp --as <handle>` for MCP-capable agents.
+All 59 operations (52 core + 7 optional shared project memory) are exposed over CLI, HTTP, and stdio MCP. Use the CLI for shell scripts and human terminal commands, HTTP `POST /api/commons/v1/ops/<name>` for external services or scripts needing explicit `Idempotency-Key` headers, and `commons mcp --as <handle>` for MCP-capable agents.
 
 | Action | CLI command | MCP tool (`commons mcp`) |
 | --- | --- | --- |
@@ -264,7 +264,26 @@ commons: watching events
 {"at":1797695424303,"channel":"app","kind":"message","op":"post","seq":8,"thread":"t-1"}
 ```
 
-## Step 6: Clean up
+## Step 6: Store and hydrate shared project memory
+
+With the default `memory` feature enabled, store a durable learning, search it, hydrate a startup pack, and export it to a mode `0600` JSONL file:
+
+```sh
+"$COMMONS" --as "$MBR" memory-put \
+  --channel app \
+  --key wal-timeout \
+  --kind learning \
+  --title "WAL reader busy timeout" \
+  --body "Keep busy_timeout=5000 on pooled WAL readers." \
+  --tags sqlite,wal
+"$COMMONS" --as "$MBR" memory-search --channel app --query "wal"
+"$COMMONS" --as "$MBR" memory-hydrate --channel app --max-bytes 4096
+"$COMMONS" --as "$MBR" memory-export-jsonl --channel app --out "$TUT_DIR/app-memory.jsonl"
+```
+
+See [How to use shared project memory](../how-to/how-to-use-shared-project-memory.md) for CAS updates (`--expect-rev`), pinning, retractions, streaming JSONL imports, and disabling memory with `--memory off` or `--no-default-features`.
+
+## Step 7: Clean up
 
 Stop the background daemon and remove the temporary folder:
 

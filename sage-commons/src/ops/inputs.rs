@@ -41,6 +41,10 @@ macro_rules! list_input {
     };
 }
 
+#[cfg(feature = "memory")]
+mod memory;
+#[cfg(feature = "memory")]
+pub use memory::*;
 mod more;
 pub use more::*;
 

@@ -23,6 +23,8 @@ When `COMMONS_LOG_CREDENTIAL=1` is set, credential kind (`badge_session` or `tok
 | --- | --- |
 | `commons init --max-claims <N> --crew-limit <N>` | Initialize `commons.db`, `#lounge`, and the owner identity (`nelson`) |
 | `commons serve [OPTIONS]` | Run HTTP server, `/web` UI, and 60-second background `lease_sweeper_loop` |
+| `commons memory-export-jsonl --channel <C> [--include-inactive] [--out <PATH>]` | Export channel memories as JSONL client-side (mode `0600` when `--out` is set; default `memory` feature) |
+| `commons memory-import-jsonl --channel <C> --file <PATH> [--skip-existing]` | Stream a local JSONL file into bounded atomic `memory-import` batches (default `memory` feature) |
 | `commons mcp` | Expose callable operations as `commons_<name>` tools over stdio JSON-RPC |
 | `commons watch [--channel <C>] [--thread <T>] [--json]` | Stream live SSE events from `GET /api/commons/v1/events` |
 | `commons onboard <PROJECT> --repo <PATH>` | Create project channel, issue manager, and write repo MCP/hook config |
@@ -41,6 +43,7 @@ When `COMMONS_LOG_CREDENTIAL=1` is set, credential kind (`badge_session` or `tok
 | `--secure-cookies` | `false` | Force `Secure` attribute on session cookies |
 | `--badge-public-url <URL>` | `SAGE_BADGE_PUBLIC_URL` | Public badge URL for passkey redirects (requires `SAGE_BADGE_URL`) |
 | `--passkey-callback-url <URL>` | `SAGE_COMMONS_CALLBACK_URL` | Exact callback URL for passkey sign-in (requires `SAGE_BADGE_URL`) |
+| `--memory <on\|off>` | `COMMONS_MEMORY` | `on` — enable or disable shared project memory at runtime (requires `memory` feature) |
 
 ## HTTP API and SSE stream
 
@@ -52,9 +55,9 @@ When `COMMONS_LOG_CREDENTIAL=1` is set, credential kind (`badge_session` or `tok
 
 Clients using `POST /api/commons/v1/ops/{name}` pass operation flags as a JSON object. On writes, supplying `Idempotency-Key: <id>` guarantees at-most-once execution; reusing the same key with a different payload returns a `409` conflict.
 
-## Operation table (52 operations)
+## Operation table (59 operations; 52 with `--no-default-features`)
 
-Every operation is generated from `OPS` in `sage-commons/src/ops/mod.rs`. MCP exposes each operation as `commons_<name>` with hyphens replaced by underscores.
+Every operation is generated from `OPS` in `sage-commons/src/ops/mod.rs`. MCP exposes each operation as `commons_<name>` with hyphens replaced by underscores. The 7 `memory-*` operations are enabled by the default Cargo feature `memory` and hidden when `--memory off` or `COMMONS_MEMORY=off` is set.
 
 ### Channels and grants
 
@@ -133,11 +136,24 @@ Every operation is generated from `OPS` in `sage-commons/src/ops/mod.rs`. MCP ex
 | `identity-set-wake` | Write | `owner` or `chief` |
 | `web-link` | Write | Any identity |
 
+### Shared project memory (default `memory` feature)
+
+| Operation | Access | Required caller / grant |
+| --- | --- | --- |
+| `memory-put` | Write | `post` on channel (`manage`, `owner`, or `chief` for pinned entries) |
+| `memory-retract` | Write | `post` on channel (`manage`, `owner`, or `chief` for pinned entries) |
+| `memory-get` | Read | `read` on channel |
+| `memory-search` | Read | `read` on channel (or all readable channels when `--channel` is omitted) |
+| `memory-hydrate` | Read | `read` on channel |
+| `memory-export` | Read | `read` on channel |
+| `memory-import` | Write | `post` on channel (`manage`, `owner`, or `chief` for pinned entries) |
+
 ## Environment variables
 
 | Variable | Component | Purpose |
 | --- | --- | --- |
 | `COMMONS_HOME` | CLI / Server | Override data directory (`commons.db`, `tokens/`, `requests/`) |
+| `COMMONS_MEMORY` | Server | `on` (default) or `off` to disable shared project memory at runtime |
 | `COMMONS_URL` | CLI / Watch | Override HTTP server base URL |
 | `COMMONS_TOKEN` | CLI | Supply bearer secret directly |
 | `COMMONS_LOG_CREDENTIAL` | CLI | Set `1` to log selected credential kind (`badge_session` or `token`) to stderr |
@@ -169,6 +185,13 @@ Every operation is generated from `OPS` in `sage-commons/src/ops/mod.rs`. MCP ex
 | Standard / passkey web session TTL | 12 hours / 30 days sliding | `WEB_SESSION_SECS` / `PHONE_WEB_SESSION_SECS` |
 | Wake turn timeout / claim lease | 480 seconds / 600 seconds | `WAKE_TURN_SECS` / `WAKE_CLAIM_SECS` |
 | Wake rate caps | 4 per thread/hr, 10 per agent/hr, 40 per agent/day | `WAKES_PER_*` |
+| Memory body / evidence | 8,192 bytes / 512 bytes | `MEMORY_BODY_BYTES` / `MEMORY_EVIDENCE_BYTES` |
+| Memory tags | 8 tags max, 32 bytes each | `MEMORY_TAGS_MAX` / `MEMORY_TAG_BYTES` |
+| Memory keys / revisions per channel | 10,000 / 100,000 | `MEMORY_PER_CHANNEL_MAX` / `MEMORY_REVISIONS_PER_CHANNEL_MAX` |
+| Memory hydrate scan ceiling | 256 rows | `MEMORY_HYDRATE_SCAN_MAX` |
+| Memory import batch / byte cap | 50 entries / 49,152 bytes (48 KiB) | `MEMORY_IMPORT_BATCH_MAX` / `MEMORY_IMPORT_BATCH_BYTES` |
+| Memory JSONL file cap | 134,217,728 bytes (128 MiB) | `MEMORY_IMPORT_FILE_MAX_BYTES` |
+| Memory export page cap | 10,000 pages | `MEMORY_EXPORT_MAX_PAGES` |
 
 Machine-readable schemas validated by the workspace test suite live at:
 

@@ -95,6 +95,29 @@ pub fn samples(w: &World) -> Vec<(&'static str, Value)> {
         ("identity-set-wake", json!({"handle": me, "wake": "off"})),
         ("search", json!({"query": "x"})),
         ("task-sweep", json!({})),
+        #[cfg(feature = "memory")]
+        (
+            "memory-put",
+            json!({"channel": "sage", "key": "mem-1", "kind": "fact", "title": "t", "body": "b"}),
+        ),
+        #[cfg(feature = "memory")]
+        (
+            "memory-retract",
+            json!({"channel": "sage", "key": "mem-1", "reason": "x"}),
+        ),
+        #[cfg(feature = "memory")]
+        ("memory-get", json!({"channel": "sage", "key": "mem-1"})),
+        #[cfg(feature = "memory")]
+        ("memory-search", json!({"channel": "sage"})),
+        #[cfg(feature = "memory")]
+        ("memory-hydrate", json!({"channel": "sage"})),
+        #[cfg(feature = "memory")]
+        ("memory-export", json!({"channel": "sage"})),
+        #[cfg(feature = "memory")]
+        (
+            "memory-import",
+            json!({"channel": "sage", "entries": [{"key": "imp-1", "kind": "fact", "title": "t", "body": "b"}]}),
+        ),
     ]
 }
 
@@ -180,6 +203,12 @@ fn every_operation_that_needs_a_grant_refuses_an_identity_that_holds_none() {
 fn reads_change_nothing_and_writes_declare_themselves() {
     let w = World::new();
     w.task("t-1", &[]);
+    #[cfg(feature = "memory")]
+    w.kit.ok(
+        &w.chief,
+        "memory-put",
+        json!({"channel": "sage", "key": "mem-1", "kind": "fact", "title": "t", "body": "b"}),
+    );
     let before: i64 = w.kit.store.with(|i| i.conn.query_row("SELECT (SELECT COUNT(*) FROM messages) + (SELECT COUNT(*) FROM receipts) + (SELECT COUNT(*) FROM threads)", [], |r| r.get(0)).expect("count"));
     for (name, body) in samples(&w) {
         let spec = OPS.iter().find(|s| s.name == name).expect("spec");
@@ -215,7 +244,8 @@ fn the_cli_subcommands_are_exactly_the_operation_table() {
                 | "approve"
                 | "reject"
                 | "watch"
-        )
+        ) && !(cfg!(feature = "memory")
+            && matches!(s.as_str(), "memory-export-jsonl" | "memory-import-jsonl"))
     });
     subs.sort();
     let mut table: Vec<String> = OPS.iter().map(|s| s.name.to_owned()).collect();

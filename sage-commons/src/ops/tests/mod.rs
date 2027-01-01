@@ -15,6 +15,17 @@ mod inbox;
 mod kit;
 
 mod lists;
+#[cfg(feature = "memory")]
+mod memory;
+#[cfg(feature = "memory")]
+mod memory_edges;
+#[cfg(feature = "memory")]
+mod memory_hydrate;
+#[cfg(feature = "memory")]
+mod memory_io;
+mod memory_pluggable;
+#[cfg(feature = "memory")]
+mod memory_security;
 mod proptests;
 mod reaction_notify;
 mod reactions;

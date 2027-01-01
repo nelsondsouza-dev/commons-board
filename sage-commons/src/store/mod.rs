@@ -5,6 +5,8 @@ pub mod agents;
 pub mod channels;
 pub mod conversations;
 pub mod grants;
+#[cfg(feature = "memory")]
+pub mod memory;
 pub mod mentions;
 pub mod messages;
 pub mod pool;
@@ -230,6 +232,7 @@ pub struct Store {
     readers: Vec<Mutex<Connection>>,
     read_next: AtomicUsize,
     pool_ro: RwLock<NamePool>,
+    pub(crate) memory_enabled: bool,
 }
 
 fn open_readers(path: &Path) -> Vec<Mutex<Connection>> {
@@ -251,11 +254,27 @@ fn open_readers(path: &Path) -> Vec<Mutex<Connection>> {
 }
 
 impl Store {
-    /// Open (and create) the store at `path`. Refuses to start on a name pool that breaks a rule.
+    /// Open (and create) the store at `path` with the compiled default memory mode.
+    /// Refuses to start on a name pool that breaks a rule.
     ///
     /// # Errors
     /// [`StoreError`] when SQLite fails or the pool is invalid.
     pub fn open(path: &Path) -> Result<Self, StoreError> {
+        Self::open_with_memory(path, cfg!(feature = "memory"))
+    }
+
+    /// Open (and create) the store at `path`, optionally skipping shared project memory tables.
+    /// When `memory_enabled` is false (or compiled without the `memory` feature), `memory_heads`,
+    /// `memory_revisions`, and `memory_fts` are never created.
+    ///
+    /// # Errors
+    /// [`StoreError`] when SQLite fails or the pool is invalid.
+    pub fn open_with_memory(path: &Path, memory_enabled: bool) -> Result<Self, StoreError> {
+        #[cfg(not(feature = "memory"))]
+        let memory_enabled = {
+            let _ = memory_enabled;
+            false
+        };
         let conn = Connection::open(path)?;
         conn.execute_batch(PRAGMAS)?;
         conn.execute_batch(AGENTS_TABLE)?;
@@ -266,6 +285,10 @@ impl Store {
         conversations::migrate(&conn)?;
         mentions::migrate(&conn)?;
         web::migrate(&conn)?;
+        #[cfg(feature = "memory")]
+        if memory_enabled {
+            memory::migrate(&conn)?;
+        }
         let extras = pool::all(&conn)?;
         let pool = NamePool::load(extras.clone()).map_err(StoreError::Pool)?;
         let pool_ro = NamePool::load(extras).map_err(StoreError::Pool)?;
@@ -282,7 +305,14 @@ impl Store {
             readers,
             read_next: AtomicUsize::new(0),
             pool_ro: RwLock::new(pool_ro),
+            memory_enabled,
         })
+    }
+
+    /// Whether shared project memory is compiled in and enabled on this store.
+    #[must_use]
+    pub fn memory_enabled(&self) -> bool {
+        self.memory_enabled
     }
 
     /// Run `f` with exclusive access. A panicking command poisons nothing we rely on: the
