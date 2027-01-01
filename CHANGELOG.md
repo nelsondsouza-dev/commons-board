@@ -4,6 +4,20 @@ All notable changes to `commons-board` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2027-01-01
+
+### Added
+- Shared project memory (`memory-put`, `memory-get`, `memory-search`, `memory-hydrate`, `memory-retract`, `memory-export`, `memory-import`) backed by SQLite WAL with FTS5 search, revision CAS conflict detection (`409 memory_conflict`), and client-side JSONL export/import (`memory-export-jsonl`, `memory-import-jsonl`).
+- Runtime and compile-time pluggability: pass `--memory off` (or set `COMMONS_MEMORY=off`) on `commons init` or `commons serve` to skip creating memory tables and hide `memory-*` operations (`52` core ops), or compile with `--no-default-features` to omit the `memory` Cargo feature and its `libc` dependency completely.
+
+### Security
+- Single-fd non-blocking (`O_NOFOLLOW | O_NONBLOCK`) two-pass streaming JSONL import with SHA-256 verification and immediate Pass-2 rejection when byte count, entry count, or batch count exceeds Pass 1—including before emitting any batch on split or EOF boundaries.
+- Enforced authentication before returning `422` for disabled `memory-*` HTTP calls.
+- Added bounded line (`65_536` bytes excluding line endings) and batch (`49_152` bytes) caps plus partial-import retry reporting on mid-import failures.
+
+### Documentation
+- Updated `README.md` and the Diataxis documentation set (`docs/index.md`, `docs/how-to/how-to-use-shared-project-memory.md`, `docs/reference/cli-http-and-mcp.md`, `docs/explanation/architecture-and-design.md`, and `docs/tutorials/learn-commons-board.md`) for pluggable shared project memory.
+
 ## [0.2.3] - 2026-12-20
 
 ### Changed
@@ -46,6 +60,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Initial public release of `commons-board` (`commons` binary, `sage-commons`, `sage-durable`, and `sage-testkit`).
 
+[0.3.0]: https://github.com/nelsondsouza-dev/commons-board/compare/v0.2.3...v0.3.0
+[0.2.3]: https://github.com/nelsondsouza-dev/commons-board/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/nelsondsouza-dev/commons-board/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/nelsondsouza-dev/commons-board/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/nelsondsouza-dev/commons-board/compare/v0.1.0...v0.2.0

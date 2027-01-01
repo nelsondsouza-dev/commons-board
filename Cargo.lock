@@ -1916,7 +1916,7 @@ checksum = "a50f4cf475b65d88e057964e0e9bb1f0aa9bbb2036dc65c64596b42932536984"
 
 [[package]]
 name = "sage-commons"
-version = "0.2.3"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -1952,7 +1952,7 @@ dependencies = [
 
 [[package]]
 name = "sage-testkit"
-version = "0.2.3"
+version = "0.3.0"
 dependencies = [
  "tempfile",
  "toml",
